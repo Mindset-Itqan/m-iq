@@ -38,6 +38,10 @@ export function AdminResourcesPanel({ modules, resources }: AdminResourcesPanelP
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [moduleId, setModuleId] = useState('all');
+  const [category, setCategory] = useState<NonNullable<LearningResource['category']>>('course_outline');
+  const [courseCode, setCourseCode] = useState('');
+  const [courseName, setCourseName] = useState('');
+  const [targetClassesText, setTargetClassesText] = useState('');
   const [resourceType, setResourceType] = useState<LearningResource['resourceType']>('document');
   const [url, setUrl] = useState('');
   const [fileName, setFileName] = useState('');
@@ -53,6 +57,10 @@ export function AdminResourcesPanel({ modules, resources }: AdminResourcesPanelP
     setTitle('');
     setDescription('');
     setModuleId('all');
+    setCategory('course_outline');
+    setCourseCode('');
+    setCourseName('');
+    setTargetClassesText('');
     setResourceType('document');
     setUrl('');
     setFileName('');
@@ -114,6 +122,10 @@ export function AdminResourcesPanel({ modules, resources }: AdminResourcesPanelP
         title: trimmedTitle,
         description: description.trim().slice(0, 500),
         moduleId: moduleId || 'all',
+        category,
+        courseCode: courseCode.trim().slice(0, 40),
+        courseName: courseName.trim().slice(0, 160),
+        targetClasses: targetClassesText.split(',').map((v) => v.trim()).filter(Boolean).slice(0, 30),
         resourceType,
         url: trimmedUrl,
         fileName: (fileName || trimmedTitle).slice(0, 200),
@@ -243,6 +255,12 @@ export function AdminResourcesPanel({ modules, resources }: AdminResourcesPanelP
 
         <div className="grid grid-cols-2 gap-3">
           <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1.5">Kategori Dokumen</label>
+            <select value={category} onChange={(e) => setCategory(e.target.value as NonNullable<LearningResource['category']>)} className="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs bg-white">
+              <option value="course_outline">Course Outline</option><option value="nota">Nota</option><option value="rujukan">Bahan Rujukan</option><option value="tugasan">Tugasan</option><option value="lain">Lain-lain</option>
+            </select>
+          </div>
+          <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1.5">
               Modul Berkaitan
             </label>
@@ -279,6 +297,11 @@ export function AdminResourcesPanel({ modules, resources }: AdminResourcesPanelP
           </div>
         </div>
 
+        <div className="grid grid-cols-2 gap-3">
+          <div><label className="block text-xs font-semibold text-slate-700 mb-1.5">Kod Kursus</label><input value={courseCode} onChange={(e) => setCourseCode(e.target.value)} maxLength={40} placeholder="Contoh: MPU23152" className="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs" /></div>
+          <div><label className="block text-xs font-semibold text-slate-700 mb-1.5">Nama Kursus</label><input value={courseName} onChange={(e) => setCourseName(e.target.value)} maxLength={160} placeholder="Contoh: Pengajian Islam" className="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs" /></div>
+        </div>
+        <div><label className="block text-xs font-semibold text-slate-700 mb-1.5">Kelas Sasaran (asingkan dengan koma)</label><input value={targetClassesText} onChange={(e) => setTargetClassesText(e.target.value)} placeholder="Contoh: DKA1A, DKA1B, DKA1C — kosong = semua kelas" className="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs" /></div>
         <div>
           <label className="block text-xs font-semibold text-slate-700 mb-1.5">
             Keterangan Ringkas
@@ -357,7 +380,10 @@ export function AdminResourcesPanel({ modules, resources }: AdminResourcesPanelP
                 <div className="min-w-0 flex-1">
                   <div className="text-xs text-slate-500 flex items-center gap-2 mb-1">
                     <FileText className="w-3.5 h-3.5 text-[#4C1D95]" />
-                    <span>{res.resourceType}</span>
+                    <span>{res.category || res.resourceType}</span>
+                    {res.courseCode && <><span aria-hidden="true">·</span><span>{res.courseCode} {res.courseName || ''}</span></>}
+                    <span aria-hidden="true">·</span>
+                    <span>{res.targetClasses?.length ? res.targetClasses.join(', ') : 'Semua kelas'}</span>
                     <span aria-hidden="true">·</span>
                     <span>
                       {res.moduleId === 'all'
@@ -402,6 +428,10 @@ export function AdminResourcesPanel({ modules, resources }: AdminResourcesPanelP
                       setTitle(res.title);
                       setDescription(res.description);
                       setModuleId(res.moduleId);
+                      setCategory(res.category || 'course_outline');
+                      setCourseCode(res.courseCode || '');
+                      setCourseName(res.courseName || '');
+                      setTargetClassesText((res.targetClasses || []).join(', '));
                       setResourceType(res.resourceType);
                       setUrl(res.url);
                       setFileName(res.fileName);
