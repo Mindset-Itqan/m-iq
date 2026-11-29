@@ -1,0 +1,218 @@
+import { useEffect, useMemo, useState } from 'react';
+import {
+  addDoc, collection, doc, onSnapshot, query, runTransaction, serverTimestamp, where,
+} from 'firebase/firestore';
+import { Download, FileSpreadsheet, FileText, Plus, Users } from 'lucide-react';
+import { jsPDF } from 'jspdf';
+import { useAuth } from '../../context/AuthContext';
+import { db } from '../../lib/firebase';
+
+type Course = { id: string; code: string; name: string; classes: string[]; active: boolean };
+type Assignment = { id: string; courseId: string; courseCode: string; courseName: string; title: string; topics: string[]; classes: string[]; maxMembers: number; isOpen: boolean };
+type Registration = { id: string; courseId: string; courseCode: string; courseName: string; assignmentId: string; assignmentTitle: string; className: string; topic: string; leaderName: string; leaderUid: string; members: string[]; createdAt?: { seconds?: number } };
+
+const clean = (s: string) => s.trim().replace(/\s+/g, ' ');
+const key = (s: string) => clean(s).toLocaleLowerCase('ms');
+const dateText = (v?: { seconds?: number }) => v?.seconds ? new Date(v.seconds * 1000).toLocaleString('ms-MY') : '-';
+
+function downloadExcel(rows: Registration[]) {
+  const headers = ['Kod Kursus','Nama Kursus','Tugasan','Kelas','Tajuk','Ketua Kumpulan','Ahli Kumpulan','Tarikh Daftar'];
+  const esc = (v: unknown) => String(v ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  const table = [headers, ...rows.map(r => [r.courseCode,r.courseName,r.assignmentTitle,r.className,r.topic,r.leaderName,r.members.join('; '),dateText(r.createdAt)])];
+  const html = '<html><head><meta charset="utf-8"></head><body><table border="1">' +
+    table.map((row,i) => '<tr>' + row.map(v => '<td>' + esc(v) + '</td>').join('') + '</tr>').join('') +
+    '</table></body></html>';
+  const blob = new Blob(['\ufeff', html], { type: 'application/vnd.ms-excel;charset=utf-8;' });
+  const url = URL.createObjectURL(blob); const a = document.createElement('a');
+  a.href = url; a.download = 'Laporan_Pendaftaran_Kumpulan.xls'; a.click(); URL.revokeObjectURL(url);
+}
+
+function downloadPdf(rows: Registration[], title: string) {
+  const pdf = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+  pdf.setFontSize(15); pdf.text(title, 14, 15);
+  pdf.setFontSize(8);
+  const cols = ['Kursus / Tugasan','Kelas','Tajuk','Ketua','Ahli Kumpulan','Tarikh'];
+  const widths = [48,22,48,38,86,34];
+  let y = 23;
+  const drawRow = (vals: string[], bold = false) => {
+    let x = 14; const lines = vals.map((v,i) => pdf.splitTextToSize(v, widths[i]-3));
+    const h = Math.max(7, ...lines.map(a => a.length * 3.5 + 2));
+    if (y + h > 195) { pdf.addPage(); y = 15; }
+    if (bold) pdf.setFont('helvetica','bold'); else pdf.setFont('helvetica','normal');
+    vals.forEach((_,i) => { pdf.rect(x,y,widths[i],h); pdf.text(lines[i],x+1.5,y+4.5); x += widths[i]; });
+    y += h;
+  };
+  drawRow(cols,true);
+  rows.forEach(r => drawRow([
+    r.courseCode + ' ' + r.courseName + '\n' + r.assignmentTitle,
+    r.className, r.topic, r.leaderName, r.members.join(', '), dateText(r.createdAt),
+  ]));
+  pdf.save('Laporan_Pendaftaran_Kumpulan.pdf');
+}
+
+export function TopicRegistrationView() {
+  const { user, profile, isAdmin } = useAuth();
+  const [courses,setCourses] = useState<Course[]>([]);
+  const [assignments,setAssignments] = useState<Assignment[]>([]);
+  const [registrations,setRegistrations] = useState<Registration[]>([]);
+  const [courseId,setCourseId] = useState('');
+  const [assignmentId,setAssignmentId] = useState('');
+  const [topic,setTopic] = useState('');
+  const [leader,setLeader] = useState(profile?.displayName || user?.displayName || '');
+  const [membersText,setMembersText] = useState('');
+  const [busy,setBusy] = useState(false);
+  const [notice,setNotice] = useState('');
+  const [error,setError] = useState('');
+  const [adminCourseCode,setAdminCourseCode] = useState('');
+  const [adminCourseName,setAdminCourseName] = useState('');
+  const [adminClasses,setAdminClasses] = useState('');
+  const [adminAssignmentTitle,setAdminAssignmentTitle] = useState('');
+  const [adminTopics,setAdminTopics] = useState('');
+  const [maxMembers,setMaxMembers] = useState('5');
+  const [filterCourse,setFilterCourse] = useState('all');
+  const [filterAssignment,setFilterAssignment] = useState('all');
+  const [filterClass,setFilterClass] = useState('all');
+
+  useEffect(() => {
+    const unsubs = [
+      onSnapshot(collection(db,'groupCourses'), snap => setCourses(snap.docs.map(d => ({id:d.id,...d.data()} as Course)))),
+      onSnapshot(collection(db,'groupAssignments'), snap => setAssignments(snap.docs.map(d => ({id:d.id,...d.data()} as Assignment)))),
+      onSnapshot(isAdmin ? collection(db,'groupRegistrations') : query(collection(db,'groupRegistrations'),where('className','==',profile?.className || '__NO_CLASS__')),
+        snap => setRegistrations(snap.docs.map(d => ({id:d.id,...d.data()} as Registration)))),
+    ];
+    return () => unsubs.forEach(fn => fn());
+  }, [isAdmin,profile?.className]);
+
+  const selectedCourse = courses.find(c => c.id === courseId);
+  const visibleAssignments = assignments.filter(a => a.courseId === courseId && a.isOpen && (!profile?.className || a.classes.includes(profile.className)));
+  const selectedAssignment = assignments.find(a => a.id === assignmentId);
+  const className = profile?.className || '';
+  const takenTopics = registrations.filter(r => r.assignmentId === assignmentId && r.className === className).map(r => r.topic);
+  const filteredRows = useMemo(() => registrations.filter(r =>
+    (filterCourse === 'all' || r.courseId === filterCourse) &&
+    (filterAssignment === 'all' || r.assignmentId === filterAssignment) &&
+    (filterClass === 'all' || r.className === filterClass)
+  ),[registrations,filterCourse,filterAssignment,filterClass]);
+
+  const createCourse = async () => {
+    setError(''); setNotice('');
+    const code=clean(adminCourseCode).toUpperCase(), name=clean(adminCourseName);
+    const classes=adminClasses.split(',').map(clean).filter(Boolean);
+    if (!code || !name || !classes.length) { setError('Lengkapkan kod, nama kursus dan sekurang-kurangnya satu kelas.'); return; }
+    setBusy(true);
+    try {
+      await addDoc(collection(db,'groupCourses'),{code,name,classes,active:true,createdBy:user?.uid,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
+      setAdminCourseCode('');setAdminCourseName('');setAdminClasses('');setNotice('Kursus berjaya ditambah.');
+    } catch(e) { setError(e instanceof Error ? e.message : 'Gagal menyimpan kursus.'); } finally { setBusy(false); }
+  };
+
+  const createAssignment = async () => {
+    setError('');setNotice('');
+    if (!selectedCourse || !clean(adminAssignmentTitle) || !adminTopics.trim()) { setError('Pilih kursus dan lengkapkan nama tugasan serta senarai tajuk.'); return; }
+    const topics=adminTopics.split('\n').map(clean).filter(Boolean);
+    const classes=selectedCourse.classes;
+    const max=Math.max(2,Math.min(10,Number(maxMembers)||5));
+    setBusy(true);
+    try {
+      await addDoc(collection(db,'groupAssignments'),{courseId:selectedCourse.id,courseCode:selectedCourse.code,courseName:selectedCourse.name,title:clean(adminAssignmentTitle),topics,classes,maxMembers:max,isOpen:true,createdBy:user?.uid,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
+      setAdminAssignmentTitle('');setAdminTopics('');setNotice('Tugasan dan senarai tajuk berjaya diterbitkan.');
+    } catch(e) { setError(e instanceof Error ? e.message : 'Gagal menyimpan tugasan.'); } finally { setBusy(false); }
+  };
+
+  const register = async () => {
+    setError('');setNotice('');
+    if (!user || !profile || !className || !selectedAssignment || !topic || !clean(leader)) { setError('Sila lengkapkan pilihan kursus, tugasan, tajuk dan nama ketua kumpulan. Pastikan kelas telah ditetapkan dalam profil.'); return; }
+    const members=membersText.split('\n').map(clean).filter(Boolean);
+    const allMembers=[clean(leader),...members];
+    const unique=allMembers.map(key);
+    if (new Set(unique).size !== unique.length) { setError('Nama ahli kumpulan tidak boleh berulang.');return; }
+    if (allMembers.length > selectedAssignment.maxMembers) { setError('Bilangan ahli melebihi had maksimum kumpulan.');return; }
+    if (allMembers.length < 2) { setError('Masukkan sekurang-kurangnya seorang ahli selain ketua kumpulan.');return; }
+    const regId = [assignmentId,className,topic].map(s=>encodeURIComponent(s)).join('__').slice(0,480);
+    setBusy(true);
+    try {
+      await runTransaction(db,async tx=>{
+        const lockRef=doc(db,'groupStudentLocks',assignmentId+'__'+user.uid);
+        const regRef=doc(db,'groupRegistrations',regId);
+        const lock=await tx.get(lockRef);
+        if(lock.exists()) throw new Error('Anda telah mendaftar kumpulan bagi tugasan ini. Satu kumpulan sahaja dibenarkan untuk setiap tugasan.');
+        const taken=await tx.get(regRef);
+        if(taken.exists()) throw new Error('Tajuk ini telah dipilih oleh kumpulan lain. Sila pilih tajuk yang masih tersedia.');
+        const classRegs=query(collection(db,'groupRegistrations'),where('assignmentId','==',assignmentId),where('className','==',className));
+        const existing=await tx.get(classRegs);
+        const clash=existing.docs.some(d=>(d.data().members as string[] || []).some(n=>unique.includes(key(n))));
+        if(clash) throw new Error('Salah seorang ahli telah disenaraikan dalam kumpulan lain bagi tugasan ini.');
+        tx.set(regRef,{courseId:selectedAssignment.courseId,courseCode:selectedAssignment.courseCode,courseName:selectedAssignment.courseName,assignmentId,assignmentTitle:selectedAssignment.title,className,topic,leaderName:clean(leader),leaderUid:user.uid,members:allMembers,createdAt:serverTimestamp()});
+        tx.set(lockRef,{userId:user.uid,assignmentId,registrationId:regId,createdAt:serverTimestamp()});
+      });
+      setNotice('Pendaftaran kumpulan berjaya direkodkan.');setTopic('');setMembersText('');
+    } catch(e) { setError(e instanceof Error ? e.message : 'Pendaftaran gagal.'); } finally { setBusy(false); }
+  };
+
+  return <div className="space-y-6">
+    <header className="rounded-2xl bg-white border border-slate-200 p-6">
+      <div className="flex items-center gap-2 text-[#9A7414] text-xs font-bold"><Users className="w-4 h-4"/> i-TEMU · PENDAFTARAN KUMPULAN</div>
+      <h2 className="text-2xl font-bold text-slate-900 mt-2">Pemilihan Tajuk dan Pendaftaran Kumpulan</h2>
+      <p className="text-sm text-slate-600 mt-2">Pilih tajuk bagi setiap tugasan. Tajuk yang telah diambil akan ditandakan mengikut kelas. Ahli kumpulan boleh berbeza bagi tugasan yang berlainan.</p>
+      {!isAdmin && <p className="text-xs text-slate-500 mt-2">Kelas berdaftar: <b>{className || 'Belum ditetapkan'}</b></p>}
+    </header>
+
+    {isAdmin ? <div className="grid lg:grid-cols-2 gap-5">
+      <section className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
+        <h3 className="font-bold text-slate-900">1. Daftar Kursus</h3>
+        <input className="w-full border rounded-lg p-2.5 text-sm" placeholder="Kod kursus (contoh MPU31092)" value={adminCourseCode} onChange={e=>setAdminCourseCode(e.target.value)}/>
+        <input className="w-full border rounded-lg p-2.5 text-sm" placeholder="Nama kursus" value={adminCourseName} onChange={e=>setAdminCourseName(e.target.value)}/>
+        <input className="w-full border rounded-lg p-2.5 text-sm" placeholder="Kelas (pisahkan dengan koma)" value={adminClasses} onChange={e=>setAdminClasses(e.target.value)}/>
+        <button disabled={busy} onClick={createCourse} className="px-4 py-2.5 rounded-lg bg-[#4C1D95] text-white text-sm font-semibold disabled:opacity-50"><Plus className="inline w-4 h-4 mr-1"/>Simpan Kursus</button>
+      </section>
+      <section className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
+        <h3 className="font-bold text-slate-900">2. Tambah Tugasan dan Tajuk</h3>
+        <select className="w-full border rounded-lg p-2.5 text-sm" value={courseId} onChange={e=>setCourseId(e.target.value)}><option value="">Pilih kursus</option>{courses.map(c=><option key={c.id} value={c.id}>{c.code} · {c.name}</option>)}</select>
+        <input className="w-full border rounded-lg p-2.5 text-sm" placeholder="Nama tugasan (contoh Tugasan 1)" value={adminAssignmentTitle} onChange={e=>setAdminAssignmentTitle(e.target.value)}/>
+        <textarea className="w-full border rounded-lg p-2.5 text-sm min-h-32" placeholder="Senarai tajuk — satu tajuk bagi setiap baris" value={adminTopics} onChange={e=>setAdminTopics(e.target.value)}/>
+        <label className="text-xs text-slate-600">Maksimum ahli setiap kumpulan</label>
+        <input type="number" min="2" max="10" className="w-24 border rounded-lg p-2" value={maxMembers} onChange={e=>setMaxMembers(e.target.value)}/>
+        <button disabled={busy} onClick={createAssignment} className="px-4 py-2.5 rounded-lg bg-[#4C1D95] text-white text-sm font-semibold disabled:opacity-50"><Plus className="inline w-4 h-4 mr-1"/>Terbitkan Tugasan</button>
+      </section>
+    </div> : <section className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+      <h3 className="font-bold text-slate-900">Daftar kumpulan tugasan</h3>
+      <div className="grid md:grid-cols-2 gap-3">
+        <select className="border rounded-lg p-2.5 text-sm" value={courseId} onChange={e=>{setCourseId(e.target.value);setAssignmentId('');setTopic('')}}><option value="">Pilih kursus</option>{courses.filter(c=>c.active && c.classes.includes(className)).map(c=><option key={c.id} value={c.id}>{c.code} · {c.name}</option>)}</select>
+        <select className="border rounded-lg p-2.5 text-sm" value={assignmentId} onChange={e=>{setAssignmentId(e.target.value);setTopic('')}}><option value="">Pilih tugasan</option>{visibleAssignments.map(a=><option key={a.id} value={a.id}>{a.title}</option>)}</select>
+      </div>
+      {selectedAssignment && <div className="grid sm:grid-cols-2 gap-2">{selectedAssignment.topics.map(t=>{
+        const taken=takenTopics.some(x=>key(x)===key(t));
+        return <button key={t} disabled={taken} onClick={()=>setTopic(t)} className={'text-left rounded-lg border p-3 text-sm '+(topic===t?'border-[#4C1D95] bg-purple-50':'border-slate-200')+(taken?' opacity-50 cursor-not-allowed':'')}>
+          <span className="font-semibold">{t}</span><span className="block text-xs mt-1">{taken?'Telah dipilih':'Masih tersedia'}</span>
+        </button>;
+      })}</div>}
+      {topic && <div className="border-t pt-4 space-y-3">
+        <div className="text-sm font-semibold text-[#4C1D95]">Tajuk dipilih: {topic}</div>
+        <input className="w-full border rounded-lg p-2.5 text-sm" placeholder="Nama ketua kumpulan" value={leader} onChange={e=>setLeader(e.target.value)}/>
+        <textarea className="w-full border rounded-lg p-2.5 text-sm min-h-28" placeholder="Nama ahli kumpulan lain — satu nama bagi setiap baris" value={membersText} onChange={e=>setMembersText(e.target.value)}/>
+        <p className="text-xs text-slate-500">Maksimum {selectedAssignment?.maxMembers} orang termasuk ketua. Setiap pelajar hanya boleh didaftarkan dalam satu kumpulan bagi tugasan yang sama.</p>
+        <button disabled={busy} onClick={register} className="px-5 py-2.5 rounded-lg bg-[#4C1D95] text-white text-sm font-bold disabled:opacity-50">{busy?'Sedang mendaftar...':'Hantar Pendaftaran Kumpulan'}</button>
+      </div>}
+    </section>}
+
+    {error && <div className="rounded-lg bg-red-50 border border-red-200 p-3 text-sm text-red-700">{error}</div>}
+    {notice && <div className="rounded-lg bg-emerald-50 border border-emerald-200 p-3 text-sm text-emerald-700">{notice}</div>}
+
+    <section className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div><h3 className="font-bold text-slate-900">Senarai Pendaftaran Kumpulan</h3><p className="text-xs text-slate-500 mt-1">{isAdmin?'Paparan pentadbir — semua kelas':'Pendaftaran dalam kelas anda sahaja'}</p></div>
+        {isAdmin && <div className="flex flex-wrap gap-2">
+          <button onClick={()=>downloadExcel(filteredRows)} className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-emerald-700 text-white text-xs font-bold"><FileSpreadsheet className="w-4 h-4"/>Muat Turun Excel</button>
+          <button onClick={()=>downloadPdf(filteredRows,'Laporan Pendaftaran Kumpulan M-IQ')} className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-[#0A1128] text-white text-xs font-bold"><FileText className="w-4 h-4"/>Muat Turun PDF</button>
+        </div>}
+      </div>
+      {isAdmin && <div className="grid sm:grid-cols-3 gap-2">
+        <select className="border rounded-lg p-2 text-xs" value={filterCourse} onChange={e=>{setFilterCourse(e.target.value);setFilterAssignment('all')}}><option value="all">Semua kursus</option>{courses.map(c=><option key={c.id} value={c.id}>{c.code} · {c.name}</option>)}</select>
+        <select className="border rounded-lg p-2 text-xs" value={filterAssignment} onChange={e=>setFilterAssignment(e.target.value)}><option value="all">Semua tugasan</option>{assignments.filter(a=>filterCourse==='all'||a.courseId===filterCourse).map(a=><option key={a.id} value={a.id}>{a.title}</option>)}</select>
+        <select className="border rounded-lg p-2 text-xs" value={filterClass} onChange={e=>setFilterClass(e.target.value)}><option value="all">Semua kelas</option>{Array.from(new Set(registrations.map(r=>r.className))).sort().map(c=><option key={c} value={c}>{c}</option>)}</select>
+      </div>}
+      {filteredRows.length===0 ? <p className="text-sm text-slate-500 py-6 text-center">Belum ada pendaftaran direkodkan.</p> :
+        <div className="overflow-x-auto"><table className="w-full text-xs text-left"><thead><tr className="bg-slate-50 text-slate-600"><th className="p-2">Kursus / Tugasan</th><th className="p-2">Kelas</th><th className="p-2">Tajuk</th><th className="p-2">Ketua & Ahli Kumpulan</th><th className="p-2">Tarikh</th></tr></thead><tbody>{filteredRows.map(r=><tr key={r.id} className="border-t align-top"><td className="p-2">{r.courseCode} · {r.courseName}<br/><b>{r.assignmentTitle}</b></td><td className="p-2">{r.className}</td><td className="p-2">{r.topic}</td><td className="p-2">{r.members.map((m,i)=><div key={m+i}>{i===0?'Ketua: ':'• '}{m}</div>)}</td><td className="p-2 whitespace-nowrap">{dateText(r.createdAt)}</td></tr>)}</tbody></table></div>}
+    </section>
+  </div>;
+}
