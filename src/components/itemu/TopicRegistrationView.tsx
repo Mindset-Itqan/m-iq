@@ -75,8 +75,8 @@ export function TopicRegistrationView() {
 
   useEffect(() => {
     const unsubs = [
-      onSnapshot(collection(db,'groupCourses'), snap => setCourses(snap.docs.map(d => ({id:d.id,...d.data()} as Course)))),
-      onSnapshot(collection(db,'groupAssignments'), snap => setAssignments(snap.docs.map(d => ({id:d.id,...d.data()} as Assignment)))),
+      onSnapshot(isAdmin ? collection(db,'groupCourses') : query(collection(db,'groupCourses'),where('active','==',true)), snap => setCourses(snap.docs.map(d => ({id:d.id,...d.data()} as Course)))),
+      onSnapshot(isAdmin ? collection(db,'groupAssignments') : query(collection(db,'groupAssignments'),where('isOpen','==',true)), snap => setAssignments(snap.docs.map(d => ({id:d.id,...d.data()} as Assignment)))),
       onSnapshot(isAdmin ? collection(db,'groupRegistrations') : query(collection(db,'groupRegistrations'),where('className','==',profile?.className || '__NO_CLASS__')),
         snap => setRegistrations(snap.docs.map(d => ({id:d.id,...d.data()} as Registration)))),
     ];
