@@ -115,6 +115,10 @@ export interface LearningResource {
   title: string;
   description: string;
   moduleId: string;
+  category?: 'course_outline' | 'nota' | 'rujukan' | 'tugasan' | 'lain';
+  courseCode?: string;
+  courseName?: string;
+  targetClasses?: string[];
   resourceType: 'document' | 'image' | 'video' | 'link';
   url: string;
   fileName: string;
