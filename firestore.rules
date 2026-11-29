@@ -137,10 +137,14 @@ service cloud.firestore {
 
     function isValidResource(data) {
       return data.keys().hasAll(['title', 'description', 'moduleId', 'resourceType', 'url', 'fileName', 'storagePath', 'status', 'uploadedBy', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['title', 'description', 'moduleId', 'resourceType', 'url', 'fileName', 'storagePath', 'status', 'uploadedBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['title', 'description', 'moduleId', 'category', 'courseCode', 'courseName', 'targetClasses', 'resourceType', 'url', 'fileName', 'storagePath', 'status', 'uploadedBy', 'createdAt', 'updatedAt'])
         && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
         && data.description is string && data.description.size() <= 500
         && data.moduleId is string && data.moduleId.size() <= 128
+        && (!('category' in data) || data.category in ['course_outline', 'nota', 'rujukan', 'tugasan', 'lain'])
+        && (!('courseCode' in data) || (data.courseCode is string && data.courseCode.size() <= 40))
+        && (!('courseName' in data) || (data.courseName is string && data.courseName.size() <= 160))
+        && (!('targetClasses' in data) || (data.targetClasses is list && data.targetClasses.size() <= 30))
         && data.resourceType in ['document', 'image', 'video', 'link']
         && data.url is string && data.url.size() >= 1 && data.url.size() <= 1000
         && data.fileName is string && data.fileName.size() <= 200
