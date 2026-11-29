@@ -59,6 +59,7 @@ import {
   type LecturerDirectoryEntry,
 } from '../types/miq';
 import { ITemuPdfPreviewModal } from './itemu/ITemuPdfPreviewModal';
+import { TopicRegistrationView } from './itemu/TopicRegistrationView';
 
 interface AppointmentsViewProps {
   records: ITemuRecord[];
@@ -82,7 +83,7 @@ export function AppointmentsView({
   );
 
   // Default to Maklum Balas Pensyarah tab when student already has records or unread feedback
-  const [activeTab, setActiveTab] = useState<'feedback' | 'form'>(() =>
+  const [activeTab, setActiveTab] = useState<'feedback' | 'form' | 'groups'>(() =>
     myRecords.length > 0 ? 'feedback' : 'form'
   );
 
@@ -513,6 +514,15 @@ export function AppointmentsView({
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
+            onClick={() => setActiveTab('groups')}
+            className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap ${activeTab === 'groups' ? 'bg-[#4C1D95] text-white' : 'bg-white border border-slate-200 text-[#0F172A] hover:border-[#4C1D95]/40'}`}
+          >
+            <UserCheck className="w-4 h-4" />
+            <span>Pemilihan Tajuk Tugasan</span>
+          </button>
+
+          <button
+            type="button"
             onClick={() => setActiveTab('feedback')}
             className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap ${
               activeTab === 'feedback'
@@ -552,6 +562,8 @@ export function AppointmentsView({
       </div>
 
       {/* TAB 1: MAKLUM BALAS PENSYARAH */}
+      {activeTab === 'groups' && <TopicRegistrationView />}
+
       {activeTab === 'feedback' && (
         <div className="space-y-4">
           {submittedNotice && (
