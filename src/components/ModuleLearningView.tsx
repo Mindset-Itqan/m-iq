@@ -49,7 +49,7 @@ export function ModuleLearningView({
   onToggleTopicComplete,
   onEditInAdmin,
 }: ModuleLearningViewProps) {
-  const { isAdmin } = useAuth();
+  const { isAdmin, profile } = useAuth();
   const [selectedTopicId, setSelectedTopicId] = useState<string>('');
   const [toggling, setToggling] = useState(false);
   const articleTopRef = useRef<HTMLElement | null>(null);
@@ -72,7 +72,11 @@ export function ModuleLearningView({
 
   const moduleResources = (
     isAdmin ? resources : resources.filter((r) => r.status === 'published')
-  ).filter((r) => r.moduleId === module.id || r.moduleId === 'all');
+  ).filter((r) => {
+    const moduleMatch = r.moduleId === module.id || r.moduleId === 'all';
+    const classMatch = isAdmin || !r.targetClasses?.length || r.targetClasses.includes(profile?.className || '');
+    return moduleMatch && classMatch;
+  });
 
   const groupedBySubmodule = useMemo(() => {
     const groups: Array<{ sub: SubModule | null; items: TopicContent[] }> = [];
