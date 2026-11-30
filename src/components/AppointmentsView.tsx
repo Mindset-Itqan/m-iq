@@ -1407,6 +1407,7 @@ export function AppointmentsView({
 
 
 function StudentDocumentsPanel({ resources, className }: { resources: LearningResource[]; className: string }) {
+  const [expandedId, setExpandedId] = useState<string | null>(null);
   const [course, setCourse] = useState('all');
   const [category, setCategory] = useState('all');
   const available = resources.filter((r) =>
@@ -1452,6 +1453,14 @@ function StudentDocumentsPanel({ resources, className }: { resources: LearningRe
               <h3 className="text-sm font-bold text-[#0F172A] mt-1">{r.title}</h3>
               {r.description && <p className="text-xs text-slate-600 mt-1">{r.description}</p>}
               <p className="text-[11px] text-slate-400 mt-1">{r.fileName}</p>
+              {r.content && (
+                <button type="button" onClick={() => setExpandedId(expandedId === r.id ? null : r.id)} className="mt-2 text-xs font-semibold text-[#4C1D95] hover:underline">
+                  {expandedId === r.id ? 'Tutup arahan' : 'Lihat arahan tugasan'}
+                </button>
+              )}
+              {expandedId === r.id && r.content && (
+                <div className="mt-3 rounded-lg bg-slate-50 border border-slate-200 p-4 text-sm text-slate-700 whitespace-pre-wrap leading-relaxed">{r.content}</div>
+              )}
             </div>
             <a href={r.url} target="_blank" rel="noopener noreferrer" download className="inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg bg-[#4C1D95] text-white text-xs font-semibold whitespace-nowrap">
               <Download className="w-4 h-4"/>Buka / Muat Turun
