@@ -263,9 +263,9 @@ export function AppointmentsView({
     const cleanQuestion = questionOrIssue.trim().slice(0, 3000);
     const cleanExplanation = feedbackExplanation.trim().slice(0, 3000);
 
-    if (!cleanName || !cleanRegNo || !cleanProgram || !cleanClass) {
+    if (!cleanName || !cleanRegNo || !cleanClass) {
       setFormError(
-        'Sila lengkapkan maklumat pelajar (Nama, Nombor Pendaftaran, Program Pengajian dan Kelas).'
+        'Sila lengkapkan maklumat pelajar (Nama, Nombor Pendaftaran dan Kelas).'
       );
       return;
     }
@@ -1067,21 +1067,6 @@ export function AppointmentsView({
                   maxLength={60}
                   required
                   placeholder="Cth: 01DDT24F1024"
-                  className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm text-[#0F172A] focus:outline-none focus:border-[#4C1D95]"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Program Pengajian *
-                </label>
-                <input
-                  type="text"
-                  value={program}
-                  onChange={(e) => setProgram(e.target.value)}
-                  maxLength={120}
-                  required
-                  placeholder="Cth: Diploma Teknologi Maklumat (DDT)"
                   className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm text-[#0F172A] focus:outline-none focus:border-[#4C1D95]"
                 />
               </div>
