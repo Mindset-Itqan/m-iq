@@ -56,6 +56,7 @@ import {
   type ITemuAssignmentType,
   type ITemuAttachment,
   type ITemuRecord,
+  type LearningResource,
   type ITemuStatus,
   type LecturerDirectoryEntry,
 } from '../types/miq';
@@ -64,6 +65,7 @@ import { TopicRegistrationView } from './itemu/TopicRegistrationView';
 
 interface AppointmentsViewProps {
   records: ITemuRecord[];
+  resources: LearningResource[];
   lecturers: LecturerDirectoryEntry[];
   onLogActivity?: (type: ActivityType, title: string, detail: string) => Promise<void>;
   onOpenAdminAppointments?: () => void;
@@ -71,6 +73,7 @@ interface AppointmentsViewProps {
 
 export function AppointmentsView({
   records,
+  resources,
   lecturers,
   onLogActivity,
   onOpenAdminAppointments,
@@ -84,7 +87,7 @@ export function AppointmentsView({
   );
 
   // Default to Maklum Balas Pensyarah tab when student already has records or unread feedback
-  const [activeTab, setActiveTab] = useState<'feedback' | 'form' | 'groups'>(() =>
+  const [activeTab, setActiveTab] = useState<'feedback' | 'form' | 'groups' | 'documents'>(() =>
     myRecords.length > 0 ? 'feedback' : 'form'
   );
 
@@ -563,6 +566,15 @@ export function AppointmentsView({
 
           <button
             type="button"
+            onClick={() => setActiveTab('documents')}
+            className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap ${activeTab === 'documents' ? 'bg-[#4C1D95] text-white' : 'bg-white border border-slate-200 text-[#0F172A] hover:border-[#4C1D95]/40'}`}
+          >
+            <BookOpen className="w-4 h-4" />
+            <span>Pusat Dokumen Pembelajaran</span>
+          </button>
+
+          <button
+            type="button"
             onClick={() => setActiveTab('form')}
             className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap ${
               activeTab === 'form'
@@ -578,6 +590,10 @@ export function AppointmentsView({
 
       {/* TAB 1: MAKLUM BALAS PENSYARAH */}
       {activeTab === 'groups' && <TopicRegistrationView />}
+
+      {activeTab === 'documents' && (
+        <StudentDocumentsPanel resources={resources} className={profile?.className || studentClass} />
+      )}
 
       {activeTab === 'feedback' && (
         <div className="space-y-4">
@@ -1386,5 +1402,63 @@ export function AppointmentsView({
         />
       )}
     </div>
+  );
+}
+
+
+function StudentDocumentsPanel({ resources, className }: { resources: LearningResource[]; className: string }) {
+  const [course, setCourse] = useState('all');
+  const [category, setCategory] = useState('all');
+  const available = resources.filter((r) =>
+    r.status === 'published' &&
+    (!r.targetClasses?.length || r.targetClasses.includes(className))
+  );
+  const courses = Array.from(new Map(available.map((r) => [r.courseCode || r.courseName || r.id, {
+    code: r.courseCode || '',
+    name: r.courseName || '',
+    key: r.courseCode || r.courseName || r.id,
+  }])).values());
+  const shown = available.filter((r) =>
+    (course === 'all' || (r.courseCode || r.courseName || r.id) === course) &&
+    (category === 'all' || r.category === category)
+  );
+  const labels: Record<string,string> = {
+    course_outline: 'Course Outline', nota: 'Nota Kuliah', rujukan: 'Bahan Rujukan',
+    tugasan: 'Arahan Tugasan', lain: 'Lain-lain',
+  };
+  return (
+    <section className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 space-y-4">
+      <div>
+        <h2 className="text-lg font-bold text-[#0F172A]">Pusat Dokumen Pembelajaran</h2>
+        <p className="text-sm text-slate-600 mt-1">Bahan pembelajaran yang diterbitkan oleh pensyarah untuk kelas anda: <b>{className || 'Kelas belum ditetapkan'}</b>.</p>
+      </div>
+      <div className="grid sm:grid-cols-2 gap-3">
+        <select value={course} onChange={(e)=>setCourse(e.target.value)} className="w-full border border-slate-200 rounded-lg p-2.5 text-sm bg-white">
+          <option value="all">Semua kursus</option>
+          {courses.map((c)=><option key={c.key} value={c.key}>{c.code} {c.name}</option>)}
+        </select>
+        <select value={category} onChange={(e)=>setCategory(e.target.value)} className="w-full border border-slate-200 rounded-lg p-2.5 text-sm bg-white">
+          <option value="all">Semua kategori</option>
+          {Object.entries(labels).map(([k,v])=><option key={k} value={k}>{v}</option>)}
+        </select>
+      </div>
+      {shown.length === 0 ? (
+        <div className="py-10 text-center text-sm text-slate-500"><BookOpen className="w-9 h-9 mx-auto mb-2 text-slate-300"/>Belum ada dokumen diterbitkan untuk kursus atau kelas anda.</div>
+      ) : (
+        <div className="divide-y divide-slate-100">
+          {shown.map((r)=><article key={r.id} className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="min-w-0">
+              <div className="text-xs text-[#6D28D9] font-semibold">{r.courseCode} {r.courseName} · {labels[r.category || 'lain'] || 'Bahan Pembelajaran'}</div>
+              <h3 className="text-sm font-bold text-[#0F172A] mt-1">{r.title}</h3>
+              {r.description && <p className="text-xs text-slate-600 mt-1">{r.description}</p>}
+              <p className="text-[11px] text-slate-400 mt-1">{r.fileName}</p>
+            </div>
+            <a href={r.url} target="_blank" rel="noopener noreferrer" download className="inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg bg-[#4C1D95] text-white text-xs font-semibold whitespace-nowrap">
+              <Download className="w-4 h-4"/>Buka / Muat Turun
+            </a>
+          </article>)}
+        </div>
+      )}
+    </section>
   );
 }
