@@ -138,10 +138,6 @@ export function TopicRegistrationView() {
         if(lock.exists()) throw new Error('Anda telah mendaftar kumpulan bagi tugasan ini. Satu kumpulan sahaja dibenarkan untuk setiap tugasan.');
         const taken=await tx.get(regRef);
         if(taken.exists()) throw new Error('Tajuk ini telah dipilih oleh kumpulan lain. Sila pilih tajuk yang masih tersedia.');
-        const classRegs=query(collection(db,'groupRegistrations'),where('assignmentId','==',assignmentId),where('className','==',className));
-        const existing=await tx.get(classRegs);
-        const clash=existing.docs.some(d=>(d.data().members as string[] || []).some(n=>unique.includes(key(n))));
-        if(clash) throw new Error('Salah seorang ahli telah disenaraikan dalam kumpulan lain bagi tugasan ini.');
         tx.set(regRef,{courseId:selectedAssignment.courseId,courseCode:selectedAssignment.courseCode,courseName:selectedAssignment.courseName,assignmentId,assignmentTitle:selectedAssignment.title,className,topic,leaderName:clean(leader),leaderUid:user.uid,members:allMembers,createdAt:serverTimestamp()});
         tx.set(lockRef,{userId:user.uid,assignmentId,registrationId:regId,createdAt:serverTimestamp()});
       });
@@ -190,7 +186,7 @@ export function TopicRegistrationView() {
         <div className="text-sm font-semibold text-[#4C1D95]">Tajuk dipilih: {topic}</div>
         <input className="w-full border rounded-lg p-2.5 text-sm" placeholder="Nama ketua kumpulan" value={leader} onChange={e=>setLeader(e.target.value)}/>
         <textarea className="w-full border rounded-lg p-2.5 text-sm min-h-28" placeholder="Nama ahli kumpulan lain — satu nama bagi setiap baris" value={membersText} onChange={e=>setMembersText(e.target.value)}/>
-        <p className="text-xs text-slate-500">Maksimum {selectedAssignment?.maxMembers} orang termasuk ketua. Setiap pelajar hanya boleh didaftarkan dalam satu kumpulan bagi tugasan yang sama.</p>
+        <p className="text-xs text-slate-500">Maksimum {selectedAssignment?.maxMembers} orang termasuk ketua. Ketua kumpulan hanya boleh menghantar satu pendaftaran bagi tugasan ini. Pastikan nama ahli tidak didaftarkan dalam kumpulan lain.</p>
         <button disabled={busy} onClick={register} className="px-5 py-2.5 rounded-lg bg-[#4C1D95] text-white text-sm font-bold disabled:opacity-50">{busy?'Sedang mendaftar...':'Hantar Pendaftaran Kumpulan'}</button>
       </div>}
     </section>}
