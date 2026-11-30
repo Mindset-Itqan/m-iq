@@ -272,6 +272,7 @@ function MiqWorkspace() {
             activeModule.slug === 'i-temu-pensyarah' ? (
             <AppointmentsView
               records={itemuRecords}
+              resources={resources}
               lecturers={lecturerDirectory}
               onLogActivity={logStudentActivity}
               onOpenAdminAppointments={() => openAdminEditor('appointments')}
