@@ -37,6 +37,7 @@ export function AdminResourcesPanel({ modules, resources }: AdminResourcesPanelP
   const [searchQuery, setSearchQuery] = useState('');
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
+  const [content, setContent] = useState('');
   const [moduleId, setModuleId] = useState('all');
   const [category, setCategory] = useState<NonNullable<LearningResource['category']>>('course_outline');
   const [courseCode, setCourseCode] = useState('');
@@ -56,6 +57,7 @@ export function AdminResourcesPanel({ modules, resources }: AdminResourcesPanelP
     setEditingId(null);
     setTitle('');
     setDescription('');
+    setContent('');
     setModuleId('all');
     setCategory('course_outline');
     setCourseCode('');
@@ -121,6 +123,7 @@ export function AdminResourcesPanel({ modules, resources }: AdminResourcesPanelP
       const payload = {
         title: trimmedTitle,
         description: description.trim().slice(0, 500),
+        content: content.trim().slice(0, 20000),
         moduleId: moduleId || 'all',
         category,
         courseCode: courseCode.trim().slice(0, 40),
@@ -297,6 +300,11 @@ export function AdminResourcesPanel({ modules, resources }: AdminResourcesPanelP
           </div>
         </div>
 
+        <div>
+          <label className="block text-xs font-semibold text-slate-700 mb-1.5">Kandungan / Arahan Penuh (pilihan)</label>
+          <textarea value={content} onChange={(e) => setContent(e.target.value)} rows={10} maxLength={20000} placeholder="Masukkan arahan tugasan, langkah pelaksanaan, cadangan tajuk dan rubrik..." className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:border-[#4C1D95]" />
+          <p className="text-[11px] text-slate-400 mt-1">Kandungan ini akan dipaparkan kepada pelajar melalui butang Lihat Arahan.</p>
+        </div>
         <div className="grid grid-cols-2 gap-3">
           <div><label className="block text-xs font-semibold text-slate-700 mb-1.5">Kod Kursus</label><input value={courseCode} onChange={(e) => setCourseCode(e.target.value)} maxLength={40} placeholder="Contoh: MPU23152" className="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs" /></div>
           <div><label className="block text-xs font-semibold text-slate-700 mb-1.5">Nama Kursus</label><input value={courseName} onChange={(e) => setCourseName(e.target.value)} maxLength={160} placeholder="Contoh: Pengajian Islam" className="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs" /></div>
@@ -427,6 +435,7 @@ export function AdminResourcesPanel({ modules, resources }: AdminResourcesPanelP
                       setEditingId(res.id);
                       setTitle(res.title);
                       setDescription(res.description);
+                      setContent(res.content || '');
                       setModuleId(res.moduleId);
                       setCategory(res.category || 'course_outline');
                       setCourseCode(res.courseCode || '');
