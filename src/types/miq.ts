@@ -114,6 +114,7 @@ export interface LearningResource {
   id: string;
   title: string;
   description: string;
+  content?: string;
   moduleId: string;
   category?: 'course_outline' | 'nota' | 'rujukan' | 'tugasan' | 'lain';
   courseCode?: string;
