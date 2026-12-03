@@ -158,16 +158,17 @@ export function TopicRegistrationView() {
 
     {isAdmin ? <div className="grid lg:grid-cols-2 gap-5">
       <section className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
-        <h3 className="font-bold text-slate-900">1. Daftar Kursus</h3>
+        <div><h3 className="font-bold text-slate-900">1. Pendaftaran Kursus (Sekali Sahaja)</h3><p className="text-xs text-slate-500 mt-1">Daftarkan setiap kursus sekali sahaja. Selepas disimpan, pilih kursus tersebut di bahagian Pengurusan Tugasan.</p></div>
         <input className="w-full border rounded-lg p-2.5 text-sm" placeholder="Kod kursus (contoh MPU31092)" value={adminCourseCode} onChange={e=>setAdminCourseCode(e.target.value)}/>
         <input className="w-full border rounded-lg p-2.5 text-sm" placeholder="Nama kursus" value={adminCourseName} onChange={e=>setAdminCourseName(e.target.value)}/>
         <input className="w-full border rounded-lg p-2.5 text-sm" placeholder="Kelas (pisahkan dengan koma)" value={adminClasses} onChange={e=>setAdminClasses(e.target.value)}/>
-        <button disabled={busy} onClick={createCourse} className="px-4 py-2.5 rounded-lg bg-[#4C1D95] text-white text-sm font-semibold disabled:opacity-50"><Plus className="inline w-4 h-4 mr-1"/>Simpan Kursus</button>
+        <button disabled={busy} onClick={createCourse} className="px-4 py-2.5 rounded-lg bg-[#4C1D95] text-white text-sm font-semibold disabled:opacity-50"><Plus className="inline w-4 h-4 mr-1"/>Daftar Kursus</button>
+        <div className="border-t pt-3 mt-2 space-y-2"><p className="text-xs font-semibold text-slate-700">Kursus yang telah didaftarkan ({courses.length})</p>{courses.length===0 ? <p className="text-xs text-slate-400">Belum ada kursus didaftarkan.</p> : courses.map(c=><div key={c.id} className="rounded-lg bg-slate-50 border border-slate-200 px-3 py-2 text-xs"><b>{c.code}</b> · {c.name}<p className="text-slate-500 mt-1">Kelas: {c.classes.join(', ')}</p></div>)}</div>
       </section>
       <section className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
-        <h3 className="font-bold text-slate-900">2. Tambah Tugasan dan Tajuk</h3>
+        <div><h3 className="font-bold text-slate-900">2. Pengurusan Tugasan Kursus</h3><p className="text-xs text-slate-500 mt-1">Satu kursus boleh mempunyai beberapa tugasan. Pilih kursus sedia ada; tidak perlu daftar kursus sekali lagi.</p></div>
         <select className="w-full border rounded-lg p-2.5 text-sm" value={courseId} onChange={e=>setCourseId(e.target.value)}><option value="">Pilih kursus</option>{courses.map(c=><option key={c.id} value={c.id}>{c.code} · {c.name}</option>)}</select>
-        <input className="w-full border rounded-lg p-2.5 text-sm" placeholder="Nama tugasan (contoh Tugasan 1)" value={adminAssignmentTitle} onChange={e=>setAdminAssignmentTitle(e.target.value)}/>
+        <label className="block text-xs font-semibold text-slate-700">Nama tugasan <span className="text-red-600">*</span></label><input className="w-full border rounded-lg p-2.5 text-sm" placeholder="Contoh: Pembentangan Berkumpulan" value={adminAssignmentTitle} onChange={e=>setAdminAssignmentTitle(e.target.value)}/><p className="text-[11px] text-slate-500">Wajib diisi sebelum tugasan boleh diterbitkan.</p>
         <label className="text-xs font-semibold text-slate-600">Senarai tajuk dan fokus perbincangan</label>
         <textarea className="w-full border rounded-lg p-2.5 text-sm min-h-48" placeholder={`Satu tajuk bagi setiap baris. Asingkan tajuk dan fokus dengan simbol |
 Contoh:
@@ -177,6 +178,7 @@ Perlembagaan Persekutuan sebagai Undang-Undang Tertinggi Negara | Maksud keluhur
         <label className="text-xs text-slate-600">Maksimum ahli setiap kumpulan</label>
         <input type="number" min="2" max="10" className="w-24 border rounded-lg p-2" value={maxMembers} onChange={e=>setMaxMembers(e.target.value)}/>
         <button disabled={busy} onClick={createAssignment} className="px-4 py-2.5 rounded-lg bg-[#4C1D95] text-white text-sm font-semibold disabled:opacity-50"><Plus className="inline w-4 h-4 mr-1"/>Terbitkan Tugasan</button>
+        <div className="border-t pt-3 mt-2 space-y-2"><p className="text-xs font-semibold text-slate-700">Tugasan yang telah diterbitkan {courseId ? 'untuk kursus ini' : ''}</p>{assignments.filter(a=>!courseId || a.courseId===courseId).length===0 ? <p className="text-xs text-slate-400">Belum ada tugasan diterbitkan. Pilih kursus dan tambah tugasan di atas.</p> : assignments.filter(a=>!courseId || a.courseId===courseId).map(a=><div key={a.id} className="rounded-lg bg-slate-50 border border-slate-200 px-3 py-2 text-xs"><b>{a.title}</b><p className="text-slate-500 mt-1">{a.courseCode} · {a.topics.length} tajuk · Kelas: {a.classes.join(', ')}</p></div>)}</div>
       </section>
     </div> : <section className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
       <h3 className="font-bold text-slate-900">Daftar kumpulan tugasan</h3>
