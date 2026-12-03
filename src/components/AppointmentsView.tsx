@@ -86,10 +86,8 @@ export function AppointmentsView({
     [records, user]
   );
 
-  // Default to Maklum Balas Pensyarah tab when student already has records or unread feedback
-  const [activeTab, setActiveTab] = useState<'feedback' | 'form' | 'groups' | 'documents'>(() =>
-    myRecords.length > 0 ? 'feedback' : 'form'
-  );
+  // Students should land on the group topic selection first; feedback and question form remain separate tabs.
+  const [activeTab, setActiveTab] = useState<'feedback' | 'form' | 'groups' | 'documents'>('groups');
 
   // Section A: Maklumat Pelajar (auto-populated from profile & latest i-TEMU submission)
   const latestProfileMeta = myRecords[0];
