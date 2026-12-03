@@ -173,7 +173,7 @@ export function TopicRegistrationView() {
 Contoh:
 Perlembagaan Persekutuan Asas Pembinaan Negara Malaysia | Latar belakang pembentukan Perlembagaan, Suruhanjaya Reid, proses rundingan dan kepentingan persefahaman antara kaum.
 Perlembagaan Persekutuan sebagai Undang-Undang Tertinggi Negara | Maksud keluhuran Perlembagaan, kedudukan Perlembagaan berbanding undang-undang lain dan implikasi jika berlaku pelanggaran.`} value={adminTopics} onChange={e=>setAdminTopics(e.target.value)}/>
-        <p className="text-xs text-slate-500">Format: Tajuk | Fokus perbincangan. Jika fokus tidak diisi, tajuk sahaja akan dipaparkan.</p>
+        <p className="text-xs text-slate-500">Fokus perbincangan ialah pilihan, bukan wajib. Masukkan tajuk sahaja jika tugasan tidak menetapkan fokus. Jika ada fokus, gunakan format: Tajuk | Fokus perbincangan.</p>
         <label className="text-xs text-slate-600">Maksimum ahli setiap kumpulan</label>
         <input type="number" min="2" max="10" className="w-24 border rounded-lg p-2" value={maxMembers} onChange={e=>setMaxMembers(e.target.value)}/>
         <button disabled={busy} onClick={createAssignment} className="px-4 py-2.5 rounded-lg bg-[#4C1D95] text-white text-sm font-semibold disabled:opacity-50"><Plus className="inline w-4 h-4 mr-1"/>Terbitkan Tugasan</button>
