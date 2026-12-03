@@ -85,7 +85,7 @@ export function TopicRegistrationView() {
   }, [isAdmin,profile?.className]);
 
   const selectedCourse = courses.find(c => c.id === courseId);
-  const visibleAssignments = assignments.filter(a => a.courseId === courseId && a.isOpen && (!profile?.className || a.classes.includes(profile.className)));
+  const visibleAssignments = assignments.filter(a => a.courseId === courseId && a.isOpen && (!profile?.className || a.classes.some(cn => key(cn) === key(profile.className || ''))));
   const selectedAssignment = assignments.find(a => a.id === assignmentId);
   const topicItems: AssignmentTopic[] = (selectedAssignment?.topics || []).map(item => typeof item === 'string' ? { title: item, focus: '' } : item);
   const selectedTopic = topicItems.find(item => item.title === topic);
