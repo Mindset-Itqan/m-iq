@@ -1024,5 +1024,51 @@ service cloud.firestore {
         (canAccessApp() && existing().userId == request.auth.uid && existing().status == 'dihantar')
       );
     }
+    // i-TEMU group topic registration
+    match /groupCourses/{courseId} {
+      allow read: if canAccessApp();
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /groupAssignments/{assignmentId} {
+      allow read: if canAccessApp();
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /groupRegistrations/{registrationId} {
+      allow get: if canAccessApp();
+      allow list: if isAdmin() || (
+        canAccessApp()
+        && resource.data.className == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.className
+      );
+      allow create: if canAccessApp()
+        && isValidId(registrationId)
+        && incoming().leaderUid == request.auth.uid
+        && incoming().className == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.className
+        && incoming().courseId is string
+        && incoming().courseCode is string
+        && incoming().courseName is string
+        && incoming().assignmentId is string
+        && incoming().assignmentTitle is string
+        && incoming().topic is string
+        && incoming().leaderName is string
+        && incoming().members is list
+        && incoming().members.size() >= 2
+        && incoming().members.size() <= 10
+        && incoming().createdAt == request.time;
+      allow update, delete: if isAdmin();
+    }
+
+    match /groupStudentLocks/{lockId} {
+      allow get: if isAdmin() || (canAccessApp() && lockId.matches('^.+__' + request.auth.uid + '$'));
+      allow list: if isAdmin();
+      allow create: if canAccessApp()
+        && incoming().userId == request.auth.uid
+        && incoming().assignmentId is string
+        && incoming().registrationId is string
+        && incoming().createdAt == request.time;
+      allow update, delete: if isAdmin() || (canAccessApp() && existing().userId == request.auth.uid);
+    }
+
   }
 }
