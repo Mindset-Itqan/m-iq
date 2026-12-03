@@ -188,7 +188,6 @@ Perlembagaan Persekutuan sebagai Undang-Undang Tertinggi Negara | Maksud keluhur
       </div>
       {courses.filter(c=>c.active && c.classes.some(cn=>key(cn)===key(className))).length===0 && <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">Belum ada kursus yang ditetapkan untuk kelas {className || 'anda'}. Semak pilihan “Kelas saya” di bahagian bawah menu sebelah kiri. Jika kelas sudah betul, minta admin semak kelas sasaran pada kursus.</p>}
       {courseId && visibleAssignments.length===0 && <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">Belum ada tugasan yang diterbitkan untuk kursus dan kelas ini.</p>}
-      </div>
       {selectedAssignment && <div className="grid sm:grid-cols-2 gap-3">{topicItems.map(item=>{
         const taken=takenTopics.some(x=>key(x)===key(item.title));
         return <button key={item.title} disabled={taken} onClick={()=>setTopic(item.title)} className={'text-left rounded-lg border p-4 text-sm '+(topic===item.title?'border-[#4C1D95] bg-purple-50':'border-slate-200')+(taken?' opacity-50 cursor-not-allowed':'')}>
