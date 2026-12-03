@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-  addDoc, collection, deleteDoc, doc, onSnapshot, query, runTransaction, serverTimestamp, where,
+  addDoc, collection, deleteDoc, doc, onSnapshot, query, runTransaction, serverTimestamp, updateDoc, where, writeBatch,
 } from 'firebase/firestore';
 import { Download, FileSpreadsheet, FileText, Plus, Users } from 'lucide-react';
 import { jsPDF } from 'jspdf';
@@ -99,19 +99,30 @@ export function TopicRegistrationView() {
 
   const deleteCourse = async (course: Course) => {
     setError(''); setNotice('');
-    const linkedAssignments = assignments.filter(a => a.courseId === course.id);
-    if (linkedAssignments.length > 0) {
-      setError(`Kursus ${course.code} tidak boleh dipadam kerana mempunyai ${linkedAssignments.length} tugasan. Padam atau pindahkan tugasan berkaitan dahulu.`);
+    const duplicate = courses.find(c => c.id !== course.id
+      && key(c.code) === key(course.code)
+      && key(c.name) === key(course.name)
+      && c.classes.map(key).sort().join('|') === course.classes.map(key).sort().join('|'));
+    if (!duplicate) {
+      setError(`Rekod ${course.code} tidak dikenal pasti sebagai pendua. Untuk keselamatan, rekod kursus yang mempunyai tugasan atau pendaftaran tidak boleh dipadam terus.`);
       return;
     }
-    if (!window.confirm(`Padam rekod kursus ${course.code} – ${course.name}? Tindakan ini tidak boleh dibuat asal.`)) return;
+    if (!window.confirm(`Padam rekod pendua ${course.code}? Tugasan dan pendaftaran yang berkaitan akan dikekalkan dengan dipautkan kepada rekod kursus yang satu lagi.`)) return;
     setBusy(true);
     try {
-      await deleteDoc(doc(db, 'groupCourses', course.id));
-      setNotice(`Rekod kursus ${course.code} berjaya dipadam.`);
-      if (courseId === course.id) setCourseId('');
+      const batch = writeBatch(db);
+      assignments.filter(a => a.courseId === course.id).forEach(a => {
+        batch.update(doc(db, 'groupAssignments', a.id), { courseId: duplicate.id });
+      });
+      registrations.filter(reg => reg.courseId === course.id).forEach(reg => {
+        batch.update(doc(db, 'groupRegistrations', reg.id), { courseId: duplicate.id });
+      });
+      batch.delete(doc(db, 'groupCourses', course.id));
+      await batch.commit();
+      setNotice(`Rekod pendua ${course.code} berjaya dipadam. Tugasan dan pendaftaran dikekalkan.`);
+      if (courseId === course.id) setCourseId(duplicate.id);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Gagal memadam kursus.');
+      setError(e instanceof Error ? e.message : 'Gagal memadam rekod pendua. Semak kebenaran Firestore.');
     } finally { setBusy(false); }
   };
 
