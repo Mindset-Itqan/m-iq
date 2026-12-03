@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-  addDoc, collection, deleteDoc, doc, onSnapshot, query, runTransaction, serverTimestamp, updateDoc, where, writeBatch,
+  addDoc, collection, deleteDoc, doc, onSnapshot, query, runTransaction, serverTimestamp, where, writeBatch,
 } from 'firebase/firestore';
 import { Download, FileSpreadsheet, FileText, Plus, Users } from 'lucide-react';
 import { jsPDF } from 'jspdf';
