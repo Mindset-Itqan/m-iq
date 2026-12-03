@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-  addDoc, collection, doc, onSnapshot, query, runTransaction, serverTimestamp, where,
+  addDoc, collection, deleteDoc, doc, onSnapshot, query, runTransaction, serverTimestamp, where,
 } from 'firebase/firestore';
 import { Download, FileSpreadsheet, FileText, Plus, Users } from 'lucide-react';
 import { jsPDF } from 'jspdf';
@@ -97,6 +97,24 @@ export function TopicRegistrationView() {
     (filterClass === 'all' || r.className === filterClass)
   ),[registrations,filterCourse,filterAssignment,filterClass]);
 
+  const deleteCourse = async (course: Course) => {
+    setError(''); setNotice('');
+    const linkedAssignments = assignments.filter(a => a.courseId === course.id);
+    if (linkedAssignments.length > 0) {
+      setError(`Kursus ${course.code} tidak boleh dipadam kerana mempunyai ${linkedAssignments.length} tugasan. Padam atau pindahkan tugasan berkaitan dahulu.`);
+      return;
+    }
+    if (!window.confirm(`Padam rekod kursus ${course.code} – ${course.name}? Tindakan ini tidak boleh dibuat asal.`)) return;
+    setBusy(true);
+    try {
+      await deleteDoc(doc(db, 'groupCourses', course.id));
+      setNotice(`Rekod kursus ${course.code} berjaya dipadam.`);
+      if (courseId === course.id) setCourseId('');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Gagal memadam kursus.');
+    } finally { setBusy(false); }
+  };
+
   const createCourse = async () => {
     setError(''); setNotice('');
     const code=clean(adminCourseCode).toUpperCase(), name=clean(adminCourseName);
@@ -163,7 +181,7 @@ export function TopicRegistrationView() {
         <input className="w-full border rounded-lg p-2.5 text-sm" placeholder="Nama kursus" value={adminCourseName} onChange={e=>setAdminCourseName(e.target.value)}/>
         <input className="w-full border rounded-lg p-2.5 text-sm" placeholder="Kelas (pisahkan dengan koma)" value={adminClasses} onChange={e=>setAdminClasses(e.target.value)}/>
         <button disabled={busy} onClick={createCourse} className="px-4 py-2.5 rounded-lg bg-[#4C1D95] text-white text-sm font-semibold disabled:opacity-50"><Plus className="inline w-4 h-4 mr-1"/>Daftar Kursus</button>
-        <div className="border-t pt-3 mt-2 space-y-2"><p className="text-xs font-semibold text-slate-700">Kursus yang telah didaftarkan ({courses.length})</p>{courses.length===0 ? <p className="text-xs text-slate-400">Belum ada kursus didaftarkan.</p> : courses.map(c=><div key={c.id} className="rounded-lg bg-slate-50 border border-slate-200 px-3 py-2 text-xs"><b>{c.code}</b> · {c.name}<p className="text-slate-500 mt-1">Kelas: {c.classes.join(', ')}</p></div>)}</div>
+        <div className="border-t pt-3 mt-2 space-y-2"><p className="text-xs font-semibold text-slate-700">Kursus yang telah didaftarkan ({courses.length})</p>{courses.length===0 ? <p className="text-xs text-slate-400">Belum ada kursus didaftarkan.</p> : courses.map(c=><div key={c.id} className="flex items-center justify-between gap-3 rounded-lg bg-slate-50 border border-slate-200 px-3 py-2 text-xs"><div className="min-w-0"><b>{c.code}</b> · {c.name}<p className="text-slate-500 mt-1">Kelas: {c.classes.join(', ')}</p></div><button type="button" disabled={busy} onClick={()=>void deleteCourse(c)} className="shrink-0 rounded-md border border-red-200 px-2 py-1.5 text-red-700 hover:bg-red-50 disabled:opacity-50">Padam</button></div>)}</div>
       </section>
       <section className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
         <div><h3 className="font-bold text-slate-900">2. Pengurusan Tugasan Kursus</h3><p className="text-xs text-slate-500 mt-1">Satu kursus boleh mempunyai beberapa tugasan. Pilih kursus sedia ada; tidak perlu daftar kursus sekali lagi.</p></div>
