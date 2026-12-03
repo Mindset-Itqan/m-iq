@@ -181,8 +181,11 @@ Perlembagaan Persekutuan sebagai Undang-Undang Tertinggi Negara | Maksud keluhur
     </div> : <section className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
       <h3 className="font-bold text-slate-900">Daftar kumpulan tugasan</h3>
       <div className="grid md:grid-cols-2 gap-3">
-        <select className="border rounded-lg p-2.5 text-sm" value={courseId} onChange={e=>{setCourseId(e.target.value);setAssignmentId('');setTopic('')}}><option value="">Pilih kursus</option>{courses.filter(c=>c.active && c.classes.includes(className)).map(c=><option key={c.id} value={c.id}>{c.code} · {c.name}</option>)}</select>
+        <select className="border rounded-lg p-2.5 text-sm" value={courseId} onChange={e=>{setCourseId(e.target.value);setAssignmentId('');setTopic('')}}><option value="">Pilih kursus</option>{courses.filter(c=>c.active && c.classes.some(cn=>key(cn)===key(className))).map(c=><option key={c.id} value={c.id}>{c.code} · {c.name}</option>)}</select>
         <select className="border rounded-lg p-2.5 text-sm" value={assignmentId} onChange={e=>{setAssignmentId(e.target.value);setTopic('')}}><option value="">Pilih tugasan</option>{visibleAssignments.map(a=><option key={a.id} value={a.id}>{a.title}</option>)}</select>
+      </div>
+      {courses.filter(c=>c.active && c.classes.some(cn=>key(cn)===key(className))).length===0 && <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">Belum ada kursus yang ditetapkan untuk kelas {className || 'anda'}. Semak pilihan “Kelas saya” di bahagian bawah menu sebelah kiri. Jika kelas sudah betul, minta admin semak kelas sasaran pada kursus.</p>}
+      {courseId && visibleAssignments.length===0 && <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">Belum ada tugasan yang diterbitkan untuk kursus dan kelas ini.</p>}
       </div>
       {selectedAssignment && <div className="grid sm:grid-cols-2 gap-3">{topicItems.map(item=>{
         const taken=takenTopics.some(x=>key(x)===key(item.title));
