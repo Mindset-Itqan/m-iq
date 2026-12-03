@@ -8,7 +8,8 @@ import { useAuth } from '../../context/AuthContext';
 import { db } from '../../lib/firebase';
 
 type Course = { id: string; code: string; name: string; classes: string[]; active: boolean };
-type Assignment = { id: string; courseId: string; courseCode: string; courseName: string; title: string; topics: string[]; classes: string[]; maxMembers: number; isOpen: boolean };
+type AssignmentTopic = { title: string; focus: string };
+type Assignment = { id: string; courseId: string; courseCode: string; courseName: string; title: string; topics: (string | AssignmentTopic)[]; classes: string[]; maxMembers: number; isOpen: boolean };
 type Registration = { id: string; courseId: string; courseCode: string; courseName: string; assignmentId: string; assignmentTitle: string; className: string; topic: string; leaderName: string; leaderUid: string; members: string[]; createdAt?: { seconds?: number } };
 
 const clean = (s: string) => s.trim().replace(/\s+/g, ' ');
@@ -86,6 +87,8 @@ export function TopicRegistrationView() {
   const selectedCourse = courses.find(c => c.id === courseId);
   const visibleAssignments = assignments.filter(a => a.courseId === courseId && a.isOpen && (!profile?.className || a.classes.includes(profile.className)));
   const selectedAssignment = assignments.find(a => a.id === assignmentId);
+  const topicItems: AssignmentTopic[] = (selectedAssignment?.topics || []).map(item => typeof item === 'string' ? { title: item, focus: '' } : item);
+  const selectedTopic = topicItems.find(item => item.title === topic);
   const className = profile?.className || '';
   const takenTopics = registrations.filter(r => r.assignmentId === assignmentId && r.className === className).map(r => r.topic);
   const filteredRows = useMemo(() => registrations.filter(r =>
@@ -109,7 +112,7 @@ export function TopicRegistrationView() {
   const createAssignment = async () => {
     setError('');setNotice('');
     if (!selectedCourse || !clean(adminAssignmentTitle) || !adminTopics.trim()) { setError('Pilih kursus dan lengkapkan nama tugasan serta senarai tajuk.'); return; }
-    const topics=adminTopics.split('\n').map(clean).filter(Boolean);
+    const topics: AssignmentTopic[] = adminTopics.split('\n').map(line => line.trim()).filter(Boolean).map(line => { const [title, ...focusParts] = line.split('|'); return { title: clean(title || ''), focus: focusParts.join('|').trim() }; }).filter(item => item.title);
     const classes=selectedCourse.classes;
     const max=Math.max(2,Math.min(10,Number(maxMembers)||5));
     setBusy(true);
@@ -165,7 +168,12 @@ export function TopicRegistrationView() {
         <h3 className="font-bold text-slate-900">2. Tambah Tugasan dan Tajuk</h3>
         <select className="w-full border rounded-lg p-2.5 text-sm" value={courseId} onChange={e=>setCourseId(e.target.value)}><option value="">Pilih kursus</option>{courses.map(c=><option key={c.id} value={c.id}>{c.code} · {c.name}</option>)}</select>
         <input className="w-full border rounded-lg p-2.5 text-sm" placeholder="Nama tugasan (contoh Tugasan 1)" value={adminAssignmentTitle} onChange={e=>setAdminAssignmentTitle(e.target.value)}/>
-        <textarea className="w-full border rounded-lg p-2.5 text-sm min-h-32" placeholder="Senarai tajuk — satu tajuk bagi setiap baris" value={adminTopics} onChange={e=>setAdminTopics(e.target.value)}/>
+        <label className="text-xs font-semibold text-slate-600">Senarai tajuk dan fokus perbincangan</label>
+        <textarea className="w-full border rounded-lg p-2.5 text-sm min-h-48" placeholder={`Satu tajuk bagi setiap baris. Asingkan tajuk dan fokus dengan simbol |
+Contoh:
+Perlembagaan Persekutuan Asas Pembinaan Negara Malaysia | Latar belakang pembentukan Perlembagaan, Suruhanjaya Reid, proses rundingan dan kepentingan persefahaman antara kaum.
+Perlembagaan Persekutuan sebagai Undang-Undang Tertinggi Negara | Maksud keluhuran Perlembagaan, kedudukan Perlembagaan berbanding undang-undang lain dan implikasi jika berlaku pelanggaran.`} value={adminTopics} onChange={e=>setAdminTopics(e.target.value)}/>
+        <p className="text-xs text-slate-500">Format: Tajuk | Fokus perbincangan. Jika fokus tidak diisi, tajuk sahaja akan dipaparkan.</p>
         <label className="text-xs text-slate-600">Maksimum ahli setiap kumpulan</label>
         <input type="number" min="2" max="10" className="w-24 border rounded-lg p-2" value={maxMembers} onChange={e=>setMaxMembers(e.target.value)}/>
         <button disabled={busy} onClick={createAssignment} className="px-4 py-2.5 rounded-lg bg-[#4C1D95] text-white text-sm font-semibold disabled:opacity-50"><Plus className="inline w-4 h-4 mr-1"/>Terbitkan Tugasan</button>
@@ -176,14 +184,20 @@ export function TopicRegistrationView() {
         <select className="border rounded-lg p-2.5 text-sm" value={courseId} onChange={e=>{setCourseId(e.target.value);setAssignmentId('');setTopic('')}}><option value="">Pilih kursus</option>{courses.filter(c=>c.active && c.classes.includes(className)).map(c=><option key={c.id} value={c.id}>{c.code} · {c.name}</option>)}</select>
         <select className="border rounded-lg p-2.5 text-sm" value={assignmentId} onChange={e=>{setAssignmentId(e.target.value);setTopic('')}}><option value="">Pilih tugasan</option>{visibleAssignments.map(a=><option key={a.id} value={a.id}>{a.title}</option>)}</select>
       </div>
-      {selectedAssignment && <div className="grid sm:grid-cols-2 gap-2">{selectedAssignment.topics.map(t=>{
-        const taken=takenTopics.some(x=>key(x)===key(t));
-        return <button key={t} disabled={taken} onClick={()=>setTopic(t)} className={'text-left rounded-lg border p-3 text-sm '+(topic===t?'border-[#4C1D95] bg-purple-50':'border-slate-200')+(taken?' opacity-50 cursor-not-allowed':'')}>
-          <span className="font-semibold">{t}</span><span className="block text-xs mt-1">{taken?'Telah dipilih':'Masih tersedia'}</span>
+      {selectedAssignment && <div className="grid sm:grid-cols-2 gap-3">{topicItems.map(item=>{
+        const taken=takenTopics.some(x=>key(x)===key(item.title));
+        return <button key={item.title} disabled={taken} onClick={()=>setTopic(item.title)} className={'text-left rounded-lg border p-4 text-sm '+(topic===item.title?'border-[#4C1D95] bg-purple-50':'border-slate-200')+(taken?' opacity-50 cursor-not-allowed':'')}>
+          <span className="block text-xs font-bold text-[#9A7414] mb-1">TAJUK PEMBENTANGAN</span>
+          <span className="font-semibold">{item.title}</span>
+          {item.focus && <><span className="block border-t border-slate-200 my-3"></span><span className="block text-xs font-bold text-slate-700 mb-1">FOKUS PERBINCANGAN</span><span className="block text-sm text-slate-600 leading-relaxed">{item.focus}</span></>}
+          <span className="block text-xs mt-3 font-semibold">{taken?'Telah dipilih':'Masih tersedia'}</span>
         </button>;
       })}</div>}
       {topic && <div className="border-t pt-4 space-y-3">
-        <div className="text-sm font-semibold text-[#4C1D95]">Tajuk dipilih: {topic}</div>
+        <div className="rounded-lg bg-purple-50 border border-purple-100 p-3 space-y-2">
+          <div className="text-sm font-semibold text-[#4C1D95]">Tajuk dipilih: {topic}</div>
+          {selectedTopic?.focus && <div className="text-sm text-slate-700"><b>Fokus perbincangan:</b><p className="mt-1 leading-relaxed">{selectedTopic.focus}</p></div>}
+        </div>
         <input className="w-full border rounded-lg p-2.5 text-sm" placeholder="Nama ketua kumpulan" value={leader} onChange={e=>setLeader(e.target.value)}/>
         <textarea className="w-full border rounded-lg p-2.5 text-sm min-h-28" placeholder="Nama ahli kumpulan lain — satu nama bagi setiap baris" value={membersText} onChange={e=>setMembersText(e.target.value)}/>
         <p className="text-xs text-slate-500">Maksimum {selectedAssignment?.maxMembers} orang termasuk ketua. Ketua kumpulan hanya boleh menghantar satu pendaftaran bagi tugasan ini. Pastikan nama ahli tidak didaftarkan dalam kumpulan lain.</p>
