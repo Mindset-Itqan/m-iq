@@ -68,6 +68,7 @@ export function TopicRegistrationView() {
   const [adminCourseName,setAdminCourseName] = useState('');
   const [adminClasses,setAdminClasses] = useState('');
   const [courseClassDrafts,setCourseClassDrafts] = useState<Record<string,string>>({});
+  const [assignmentTargetClasses,setAssignmentTargetClasses] = useState<string[]>([]);
   const [adminAssignmentTitle,setAdminAssignmentTitle] = useState('');
   const [adminTopicRows,setAdminTopicRows] = useState<{title:string;focus:string}[]>([{title:'',focus:''}]);
   const [maxMembers,setMaxMembers] = useState('5');
@@ -87,6 +88,7 @@ export function TopicRegistrationView() {
   }, [isAdmin,profile?.className]);
 
   const selectedCourse = courses.find(c => c.id === courseId);
+  useEffect(() => { setAssignmentTargetClasses(selectedCourse?.classes || []); }, [selectedCourse?.id, selectedCourse?.classes.join('|')]);
   const visibleAssignments = assignments.filter(a => a.courseId === courseId && a.isOpen && (!profile?.className || a.classes.some(cn => key(cn) === key(profile.className || ''))));
   const selectedAssignment = assignments.find(a => a.id === assignmentId);
   const topicItems: AssignmentTopic[] = (selectedAssignment?.topics || []).map(item => typeof item === 'string' ? { title: item, focus: '' } : item);
@@ -171,12 +173,13 @@ export function TopicRegistrationView() {
     setError('');setNotice('');
     const topics: AssignmentTopic[] = adminTopicRows.map(row => ({ title: clean(row.title), focus: clean(row.focus) })).filter(item => item.title);
     if (!selectedCourse || !clean(adminAssignmentTitle) || topics.length === 0) { setError('Pilih kursus, lengkapkan nama tugasan dan masukkan sekurang-kurangnya satu tajuk.'); return; }
-    const classes=selectedCourse.classes;
+    const classes=selectedCourse.classes.filter(c => assignmentTargetClasses.some(selected => key(selected) === key(c)));
+    if (classes.length === 0) { setError('Pilih sekurang-kurangnya satu kelas sasaran untuk tugasan ini.'); return; }
     const max=Math.max(2,Math.min(10,Number(maxMembers)||5));
     setBusy(true);
     try {
       await addDoc(collection(db,'groupAssignments'),{courseId:selectedCourse.id,courseCode:selectedCourse.code,courseName:selectedCourse.name,title:clean(adminAssignmentTitle),topics,classes,maxMembers:max,isOpen:true,createdBy:user?.uid,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
-      setAdminAssignmentTitle('');setAdminTopicRows([{title:'',focus:''}]);setNotice('Tugasan dan senarai tajuk berjaya diterbitkan.');
+      setAdminAssignmentTitle('');setAdminTopicRows([{title:'',focus:''}]);setAssignmentTargetClasses(selectedCourse.classes);setNotice('Tugasan dan senarai tajuk berjaya diterbitkan.');
     } catch(e) { setError(e instanceof Error ? e.message : 'Gagal menyimpan tugasan.'); } finally { setBusy(false); }
   };
 
@@ -252,6 +255,7 @@ export function TopicRegistrationView() {
       <section className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
         <div><h3 className="font-bold text-slate-900">2. Pengurusan Tugasan Kursus</h3><p className="text-xs text-slate-500 mt-1">Satu kursus boleh mempunyai beberapa tugasan. Pilih kursus sedia ada; tidak perlu daftar kursus sekali lagi.</p></div>
         <select className="w-full border rounded-lg p-2.5 text-sm" value={courseId} onChange={e=>setCourseId(e.target.value)}><option value="">Pilih kursus</option>{courses.map(c=><option key={c.id} value={c.id}>{c.code} · {c.name}</option>)}</select>
+        {selectedCourse && <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 space-y-2"><p className="text-xs font-semibold text-slate-700">Pilih kelas sasaran untuk tugasan ini</p><p className="text-xs text-slate-500">Tandakan satu atau lebih kelas. Tugasan dan senarai tajuk yang sama akan dipaparkan kepada kelas yang dipilih sahaja.</p>{selectedCourse.classes.map(cls=><label key={cls} className="flex items-center gap-2 text-sm"><input type="checkbox" checked={assignmentTargetClasses.some(c=>key(c)===key(cls))} onChange={e=>setAssignmentTargetClasses(prev=>e.target.checked?[...prev.filter(c=>key(c)!==key(cls)),cls]:prev.filter(c=>key(c)!==key(cls)))}/><span>{cls}</span></label>)}</div>}
         <label className="block text-xs font-semibold text-slate-700">Nama tugasan <span className="text-red-600">*</span></label><input className="w-full border rounded-lg p-2.5 text-sm" placeholder="Contoh: Pembentangan Berkumpulan" value={adminAssignmentTitle} onChange={e=>setAdminAssignmentTitle(e.target.value)}/><p className="text-[11px] text-slate-500">Wajib diisi sebelum tugasan boleh diterbitkan.</p>
         <div className="space-y-3">
           <label className="block text-xs font-semibold text-slate-600">Senarai tajuk dan fokus perbincangan</label>
