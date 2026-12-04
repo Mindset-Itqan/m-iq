@@ -67,6 +67,7 @@ export function TopicRegistrationView() {
   const [adminCourseCode,setAdminCourseCode] = useState('');
   const [adminCourseName,setAdminCourseName] = useState('');
   const [adminClasses,setAdminClasses] = useState('');
+  const [courseClassDrafts,setCourseClassDrafts] = useState<Record<string,string>>({});
   const [adminAssignmentTitle,setAdminAssignmentTitle] = useState('');
   const [adminTopics,setAdminTopics] = useState('');
   const [maxMembers,setMaxMembers] = useState('5');
@@ -123,6 +124,26 @@ export function TopicRegistrationView() {
       if (courseId === course.id) setCourseId(duplicate.id);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Gagal memadam rekod pendua. Semak kebenaran Firestore.');
+    } finally { setBusy(false); }
+  };
+
+  const updateCourseClasses = async (course: Course) => {
+    setError(''); setNotice('');
+    const classes = (courseClassDrafts[course.id] ?? course.classes.join(', ')).split(',').map(clean).filter(Boolean);
+    if (!classes.length) { setError('Masukkan sekurang-kurangnya satu kelas.'); return; }
+    const duplicate = courses.find(c => c.id !== course.id && key(c.code) === key(course.code) && key(c.name) === key(course.name) && c.classes.map(key).sort().join('|') === classes.map(key).sort().join('|'));
+    if (duplicate) { setError(`Kursus ${course.code} dengan kelas yang sama sudah wujud. Semak rekod pendua sebelum menyimpan.`); return; }
+    if (!window.confirm(`Kemas kini kelas kursus ${course.code} kepada ${classes.join(', ')}? Tugasan kursus ini akan menggunakan kelas yang sama.`)) return;
+    setBusy(true);
+    try {
+      const batch = writeBatch(db);
+      batch.update(doc(db, 'groupCourses', course.id), { classes, updatedAt: serverTimestamp() });
+      assignments.filter(a => a.courseId === course.id).forEach(a => batch.update(doc(db, 'groupAssignments', a.id), { classes, updatedAt: serverTimestamp() }));
+      await batch.commit();
+      setCourseClassDrafts(prev => ({...prev,[course.id]:classes.join(', ')}));
+      setNotice(`Kelas kursus ${course.code} dan tugasan berkaitan berjaya dikemas kini.`);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Gagal mengemas kini kelas kursus.');
     } finally { setBusy(false); }
   };
 
@@ -192,7 +213,7 @@ export function TopicRegistrationView() {
         <input className="w-full border rounded-lg p-2.5 text-sm" placeholder="Nama kursus" value={adminCourseName} onChange={e=>setAdminCourseName(e.target.value)}/>
         <input className="w-full border rounded-lg p-2.5 text-sm" placeholder="Kelas (pisahkan dengan koma)" value={adminClasses} onChange={e=>setAdminClasses(e.target.value)}/>
         <button disabled={busy} onClick={createCourse} className="px-4 py-2.5 rounded-lg bg-[#4C1D95] text-white text-sm font-semibold disabled:opacity-50"><Plus className="inline w-4 h-4 mr-1"/>Daftar Kursus</button>
-        <div className="border-t pt-3 mt-2 space-y-2"><p className="text-xs font-semibold text-slate-700">Kursus yang telah didaftarkan ({courses.length})</p>{courses.length===0 ? <p className="text-xs text-slate-400">Belum ada kursus didaftarkan.</p> : courses.map(c=><div key={c.id} className="flex items-center justify-between gap-3 rounded-lg bg-slate-50 border border-slate-200 px-3 py-2 text-xs"><div className="min-w-0"><b>{c.code}</b> · {c.name}<p className="text-slate-500 mt-1">Kelas: {c.classes.join(', ')}</p></div><button type="button" disabled={busy} onClick={()=>void deleteCourse(c)} className="shrink-0 rounded-md border border-red-200 px-2 py-1.5 text-red-700 hover:bg-red-50 disabled:opacity-50">Padam</button></div>)}</div>
+        <div className="border-t pt-3 mt-2 space-y-2"><p className="text-xs font-semibold text-slate-700">Kursus yang telah didaftarkan ({courses.length})</p>{courses.length===0 ? <p className="text-xs text-slate-400">Belum ada kursus didaftarkan.</p> : courses.map(c=><div key={c.id} className="rounded-lg bg-slate-50 border border-slate-200 px-3 py-3 text-xs space-y-2"><div><b>{c.code}</b> · {c.name}</div><label className="block text-slate-500">Kelas sasaran (asingkan dengan koma)</label><div className="flex flex-wrap gap-2"><input className="min-w-0 flex-1 border rounded-md px-2 py-1.5 text-xs" value={courseClassDrafts[c.id] ?? c.classes.join(', ')} onChange={e=>setCourseClassDrafts(prev=>({...prev,[c.id]:e.target.value}))}/><button type="button" disabled={busy || (courseClassDrafts[c.id] ?? c.classes.join(', '))===c.classes.join(', ')} onClick={()=>void updateCourseClasses(c)} className="rounded-md border border-purple-200 px-2 py-1.5 text-purple-800 hover:bg-purple-50 disabled:opacity-40">Simpan kelas</button><button type="button" disabled={busy} onClick={()=>void deleteCourse(c)} className="rounded-md border border-red-200 px-2 py-1.5 text-red-700 hover:bg-red-50 disabled:opacity-50">Padam</button></div></div>)}</div>
       </section>
       <section className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
         <div><h3 className="font-bold text-slate-900">2. Pengurusan Tugasan Kursus</h3><p className="text-xs text-slate-500 mt-1">Satu kursus boleh mempunyai beberapa tugasan. Pilih kursus sedia ada; tidak perlu daftar kursus sekali lagi.</p></div>
