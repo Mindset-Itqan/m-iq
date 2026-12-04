@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-  addDoc, collection, deleteDoc, doc, getDocs, onSnapshot, query, runTransaction, serverTimestamp, where, writeBatch,
+  addDoc, collection, deleteDoc, doc, getDocs, onSnapshot, query, runTransaction, serverTimestamp, updateDoc, where, writeBatch,
 } from 'firebase/firestore';
 import { Download, FileSpreadsheet, FileText, Plus, Users } from 'lucide-react';
 import { jsPDF } from 'jspdf';
@@ -76,6 +76,11 @@ export function TopicRegistrationView() {
   const [filterAssignment,setFilterAssignment] = useState('all');
   const [filterClass,setFilterClass] = useState('all');
   const [expandedAssignmentId,setExpandedAssignmentId] = useState('');
+  const [editingAssignmentId,setEditingAssignmentId] = useState('');
+  const [editAssignmentTitle,setEditAssignmentTitle] = useState('');
+  const [editAssignmentTopics,setEditAssignmentTopics] = useState<{title:string;focus:string}[]>([]);
+  const [editAssignmentClasses,setEditAssignmentClasses] = useState<string[]>([]);
+  const [editAssignmentMaxMembers,setEditAssignmentMaxMembers] = useState('5');
 
   useEffect(() => {
     const unsubs = [
@@ -183,6 +188,51 @@ export function TopicRegistrationView() {
     } catch(e) { setError(e instanceof Error ? e.message : 'Gagal menyimpan tugasan.'); } finally { setBusy(false); }
   };
 
+  const startEditAssignment = (assignment: Assignment) => {
+    setEditingAssignmentId(assignment.id);
+    setEditAssignmentTitle(assignment.title);
+    setEditAssignmentTopics(assignment.topics.map(item => typeof item === 'string' ? {title:item,focus:''} : {title:item.title,focus:item.focus || ''}));
+    setEditAssignmentClasses([...assignment.classes]);
+    setEditAssignmentMaxMembers(String(assignment.maxMembers));
+    setExpandedAssignmentId(assignment.id);
+    setError(''); setNotice('');
+  };
+
+  const saveAssignment = async (assignment: Assignment) => {
+    setError(''); setNotice('');
+    const topics = editAssignmentTopics.map(item=>({title:clean(item.title),focus:clean(item.focus)})).filter(item=>item.title);
+    if (!clean(editAssignmentTitle) || topics.length===0 || editAssignmentClasses.length===0) {
+      setError('Lengkapkan nama tugasan, sekurang-kurangnya satu tajuk dan sekurang-kurangnya satu kelas sasaran.');
+      return;
+    }
+    const max=Math.max(2,Math.min(10,Number(editAssignmentMaxMembers)||5));
+    const removedClasses=assignment.classes.filter(c=>!editAssignmentClasses.some(x=>key(x)===key(c)));
+    const affected=registrations.filter(reg=>reg.assignmentId===assignment.id && removedClasses.some(c=>key(c)===key(reg.className)));
+    if (affected.length && !window.confirm(`Kelas ${removedClasses.join(', ')} mempunyai ${affected.length} pendaftaran kumpulan. Kelas akan dikeluarkan daripada sasaran tugasan, tetapi rekod pendaftaran sedia ada dikekalkan. Teruskan?`)) return;
+    setBusy(true);
+    try {
+      await updateDoc(doc(db,'groupAssignments',assignment.id),{
+        title:clean(editAssignmentTitle), topics, classes:editAssignmentClasses,
+        maxMembers:max, updatedAt:serverTimestamp()
+      });
+      setEditingAssignmentId('');
+      setNotice('Maklumat tugasan berjaya dikemas kini.');
+    } catch(e) { setError(e instanceof Error ? e.message : 'Gagal mengemas kini tugasan.'); }
+    finally { setBusy(false); }
+  };
+
+  const toggleAssignmentStatus = async (assignment: Assignment) => {
+    setError(''); setNotice('');
+    const next=!assignment.isOpen;
+    if (!window.confirm(next ? `Buka semula tugasan "${assignment.title}" untuk kelas sasaran?` : `Tutup tugasan "${assignment.title}"? Pelajar tidak lagi boleh membuat pendaftaran baharu.`)) return;
+    setBusy(true);
+    try {
+      await updateDoc(doc(db,'groupAssignments',assignment.id),{isOpen:next,updatedAt:serverTimestamp()});
+      setNotice(next?'Tugasan berjaya dibuka semula.':'Tugasan berjaya ditutup. Pendaftaran sedia ada dikekalkan.');
+    } catch(e) { setError(e instanceof Error ? e.message : 'Gagal mengubah status tugasan.'); }
+    finally { setBusy(false); }
+  };
+
   const deleteAssignment = async (assignment: Assignment) => {
     setError(''); setNotice('');
     const relatedRegistrations = registrations.filter(r => r.assignmentId === assignment.id);
@@ -270,7 +320,7 @@ export function TopicRegistrationView() {
         <label className="text-xs text-slate-600">Maksimum ahli setiap kumpulan</label>
         <input type="number" min="2" max="10" className="w-24 border rounded-lg p-2" value={maxMembers} onChange={e=>setMaxMembers(e.target.value)}/>
         <button disabled={busy} onClick={createAssignment} className="px-4 py-2.5 rounded-lg bg-[#4C1D95] text-white text-sm font-semibold disabled:opacity-50"><Plus className="inline w-4 h-4 mr-1"/>Terbitkan Tugasan</button>
-        <div className="border-t pt-3 mt-2 space-y-2"><p className="text-xs font-semibold text-slate-700">Tugasan yang telah diterbitkan {courseId ? 'untuk kursus ini' : ''}</p>{assignments.filter(a=>!courseId || a.courseId===courseId).length===0 ? <p className="text-xs text-slate-400">Belum ada tugasan diterbitkan. Pilih kursus dan tambah tugasan di atas.</p> : assignments.filter(a=>!courseId || a.courseId===courseId).map(a=><div key={a.id} className="rounded-lg bg-slate-50 border border-slate-200 px-3 py-3 text-xs space-y-2"><div className="flex items-start justify-between gap-2"><div className="min-w-0"><b>{a.title}</b><p className="text-slate-500 mt-1">{a.courseCode} · {a.topics.length} tajuk · Kelas: {a.classes.join(', ')}</p></div><div className="flex shrink-0 gap-2"><button type="button" onClick={()=>setExpandedAssignmentId(expandedAssignmentId===a.id?'':a.id)} className="rounded-md border border-slate-300 px-2 py-1.5 text-slate-700 hover:bg-white">{expandedAssignmentId===a.id?'Tutup':'Lihat isi'}</button><button type="button" disabled={busy} onClick={()=>void deleteAssignment(a)} className="rounded-md border border-red-200 px-2 py-1.5 text-red-700 hover:bg-red-50 disabled:opacity-50">Padam</button></div></div>{expandedAssignmentId===a.id && <div className="border-t pt-2 space-y-2"><p><b>Kursus:</b> {a.courseCode} – {a.courseName}</p><p><b>Kelas sasaran:</b> {a.classes.join(', ')}</p><p><b>Maksimum ahli kumpulan:</b> {a.maxMembers}</p><p><b>Status:</b> {a.isOpen?'Diterbitkan / dibuka':'Ditutup'}</p><p className="font-semibold">Senarai tajuk dan fokus perbincangan</p>{a.topics.map((item,i)=>{const t=typeof item==='string'?{title:item,focus:''}:item;return <div key={i} className="rounded-md border bg-white p-2"><p><b>{i+1}. {t.title}</b></p>{t.focus&&<p className="text-slate-600 mt-1"><b>Fokus:</b> {t.focus}</p>}</div>})}</div>}</div>)}</div>
+        <div className="border-t pt-3 mt-2 space-y-2"><p className="text-xs font-semibold text-slate-700">Tugasan yang telah diterbitkan {courseId ? 'untuk kursus ini' : ''}</p>{assignments.filter(a=>!courseId || a.courseId===courseId).length===0 ? <p className="text-xs text-slate-400">Belum ada tugasan diterbitkan. Pilih kursus dan tambah tugasan di atas.</p> : assignments.filter(a=>!courseId || a.courseId===courseId).map(a=><div key={a.id} className="rounded-lg bg-slate-50 border border-slate-200 px-3 py-3 text-xs space-y-2"><div className="flex items-start justify-between gap-2"><div className="min-w-0"><b>{a.title}</b><p className="text-slate-500 mt-1">{a.courseCode} · {a.topics.length} tajuk · Kelas: {a.classes.join(', ')}</p></div><div className="flex flex-wrap shrink-0 gap-2"><button type="button" disabled={busy} onClick={()=>void toggleAssignmentStatus(a)} className={`rounded-md border px-2 py-1.5 ${a.isOpen?'border-amber-300 text-amber-800 hover:bg-amber-50':'border-green-300 text-green-800 hover:bg-green-50'} disabled:opacity-50`}>{a.isOpen?'Tutup tugasan':'Buka semula'}</button><button type="button" onClick={()=>setExpandedAssignmentId(expandedAssignmentId===a.id?'':a.id)} className="rounded-md border border-slate-300 px-2 py-1.5 text-slate-700 hover:bg-white">{expandedAssignmentId===a.id?'Tutup isi':'Lihat isi'}</button><button type="button" disabled={busy} onClick={()=>startEditAssignment(a)} className="rounded-md border border-purple-200 px-2 py-1.5 text-purple-800 hover:bg-purple-50 disabled:opacity-50">Kemaskini</button><button type="button" disabled={busy} onClick={()=>void deleteAssignment(a)} className="rounded-md border border-red-200 px-2 py-1.5 text-red-700 hover:bg-red-50 disabled:opacity-50">Padam</button></div></div>{expandedAssignmentId===a.id && <div className="border-t pt-2 space-y-2"><p><b>Kursus:</b> {a.courseCode} – {a.courseName}</p><p><b>Kelas sasaran:</b> {a.classes.join(', ')}</p><p><b>Maksimum ahli kumpulan:</b> {a.maxMembers}</p><p><b>Status:</b> {a.isOpen?'Diterbitkan / dibuka':'Ditutup'}</p>{editingAssignmentId===a.id ? <div className="rounded-lg border border-purple-200 bg-white p-3 space-y-3"><p className="font-bold text-purple-900">Kemaskini tugasan</p><label className="block font-semibold">Nama tugasan</label><input className="w-full border rounded-lg p-2" value={editAssignmentTitle} onChange={e=>setEditAssignmentTitle(e.target.value)}/><div className="space-y-2"><p className="font-semibold">Kelas sasaran</p>{courses.find(c=>c.id===a.courseId)?.classes.map(cls=><label key={cls} className="flex items-center gap-2"><input type="checkbox" checked={editAssignmentClasses.some(c=>key(c)===key(cls))} onChange={e=>setEditAssignmentClasses(prev=>e.target.checked?[...prev.filter(c=>key(c)!==key(cls)),cls]:prev.filter(c=>key(c)!==key(cls)))}/>{cls}</label>)}</div><label className="block font-semibold">Maksimum ahli kumpulan</label><input type="number" min="2" max="10" className="w-24 border rounded-lg p-2" value={editAssignmentMaxMembers} onChange={e=>setEditAssignmentMaxMembers(e.target.value)}/><div className="space-y-2"><p className="font-semibold">Tajuk dan fokus perbincangan</p>{editAssignmentTopics.map((row,index)=><div key={index} className="rounded-lg border p-2 space-y-2"><div className="flex justify-between items-center"><b>Tajuk {index+1}</b><button type="button" onClick={()=>setEditAssignmentTopics(rows=>rows.filter((_,i)=>i!==index))} className="text-red-700">Buang</button></div><input className="w-full border rounded p-2" placeholder="Tajuk pembentangan" value={row.title} onChange={e=>setEditAssignmentTopics(rows=>rows.map((item,i)=>i===index?{...item,title:e.target.value}:item))}/><textarea className="w-full border rounded p-2" placeholder="Fokus perbincangan (pilihan)" value={row.focus} onChange={e=>setEditAssignmentTopics(rows=>rows.map((item,i)=>i===index?{...item,focus:e.target.value}:item))}/></div>)}<button type="button" onClick={()=>setEditAssignmentTopics(rows=>[...rows,{title:'',focus:''}])} className="border border-purple-200 text-purple-800 rounded px-3 py-2">+ Tambah kotak tajuk</button></div><div className="flex gap-2"><button type="button" disabled={busy} onClick={()=>void saveAssignment(a)} className="rounded-md bg-purple-800 text-white px-3 py-2 disabled:opacity-50">Simpan kemaskini</button><button type="button" onClick={()=>setEditingAssignmentId('')} className="rounded-md border px-3 py-2">Batal</button></div></div> : <><p className="font-semibold">Senarai tajuk dan fokus perbincangan</p>{a.topics.map((item,i)=>{const t=typeof item==='string'?{title:item,focus:''}:item;return <div key={i} className="rounded-md border bg-white p-2"><p><b>{i+1}. {t.title}</b></p>{t.focus&&<p className="text-slate-600 mt-1"><b>Fokus:</b> {t.focus}</p>}</div>})}</>}</div>}</div>)}</div>
       </section>
     </div> : <section className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
       <h3 className="font-bold text-slate-900">Daftar kumpulan tugasan</h3>
