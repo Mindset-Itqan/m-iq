@@ -69,7 +69,7 @@ export function TopicRegistrationView() {
   const [adminClasses,setAdminClasses] = useState('');
   const [courseClassDrafts,setCourseClassDrafts] = useState<Record<string,string>>({});
   const [adminAssignmentTitle,setAdminAssignmentTitle] = useState('');
-  const [adminTopics,setAdminTopics] = useState('');
+  const [adminTopicRows,setAdminTopicRows] = useState<{title:string;focus:string}[]>([{title:'',focus:''}]);
   const [maxMembers,setMaxMembers] = useState('5');
   const [filterCourse,setFilterCourse] = useState('all');
   const [filterAssignment,setFilterAssignment] = useState('all');
@@ -162,14 +162,14 @@ export function TopicRegistrationView() {
 
   const createAssignment = async () => {
     setError('');setNotice('');
-    if (!selectedCourse || !clean(adminAssignmentTitle) || !adminTopics.trim()) { setError('Pilih kursus dan lengkapkan nama tugasan serta senarai tajuk.'); return; }
-    const topics: AssignmentTopic[] = adminTopics.split('\n').map(line => line.trim()).filter(Boolean).map(line => { const [title, ...focusParts] = line.split('|'); return { title: clean(title || ''), focus: focusParts.join('|').trim() }; }).filter(item => item.title);
+    const topics: AssignmentTopic[] = adminTopicRows.map(row => ({ title: clean(row.title), focus: clean(row.focus) })).filter(item => item.title);
+    if (!selectedCourse || !clean(adminAssignmentTitle) || topics.length === 0) { setError('Pilih kursus, lengkapkan nama tugasan dan masukkan sekurang-kurangnya satu tajuk.'); return; }
     const classes=selectedCourse.classes;
     const max=Math.max(2,Math.min(10,Number(maxMembers)||5));
     setBusy(true);
     try {
       await addDoc(collection(db,'groupAssignments'),{courseId:selectedCourse.id,courseCode:selectedCourse.code,courseName:selectedCourse.name,title:clean(adminAssignmentTitle),topics,classes,maxMembers:max,isOpen:true,createdBy:user?.uid,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
-      setAdminAssignmentTitle('');setAdminTopics('');setNotice('Tugasan dan senarai tajuk berjaya diterbitkan.');
+      setAdminAssignmentTitle('');setAdminTopicRows([{title:'',focus:''}]);setNotice('Tugasan dan senarai tajuk berjaya diterbitkan.');
     } catch(e) { setError(e instanceof Error ? e.message : 'Gagal menyimpan tugasan.'); } finally { setBusy(false); }
   };
 
@@ -246,12 +246,16 @@ export function TopicRegistrationView() {
         <div><h3 className="font-bold text-slate-900">2. Pengurusan Tugasan Kursus</h3><p className="text-xs text-slate-500 mt-1">Satu kursus boleh mempunyai beberapa tugasan. Pilih kursus sedia ada; tidak perlu daftar kursus sekali lagi.</p></div>
         <select className="w-full border rounded-lg p-2.5 text-sm" value={courseId} onChange={e=>setCourseId(e.target.value)}><option value="">Pilih kursus</option>{courses.map(c=><option key={c.id} value={c.id}>{c.code} · {c.name}</option>)}</select>
         <label className="block text-xs font-semibold text-slate-700">Nama tugasan <span className="text-red-600">*</span></label><input className="w-full border rounded-lg p-2.5 text-sm" placeholder="Contoh: Pembentangan Berkumpulan" value={adminAssignmentTitle} onChange={e=>setAdminAssignmentTitle(e.target.value)}/><p className="text-[11px] text-slate-500">Wajib diisi sebelum tugasan boleh diterbitkan.</p>
-        <label className="text-xs font-semibold text-slate-600">Senarai tajuk dan fokus perbincangan</label>
-        <textarea className="w-full border rounded-lg p-2.5 text-sm min-h-48" placeholder={`Satu tajuk bagi setiap baris. Asingkan tajuk dan fokus dengan simbol |
-Contoh:
-Perlembagaan Persekutuan Asas Pembinaan Negara Malaysia | Latar belakang pembentukan Perlembagaan, Suruhanjaya Reid, proses rundingan dan kepentingan persefahaman antara kaum.
-Perlembagaan Persekutuan sebagai Undang-Undang Tertinggi Negara | Maksud keluhuran Perlembagaan, kedudukan Perlembagaan berbanding undang-undang lain dan implikasi jika berlaku pelanggaran.`} value={adminTopics} onChange={e=>setAdminTopics(e.target.value)}/>
-        <p className="text-xs text-slate-500">Fokus perbincangan ialah pilihan, bukan wajib. Masukkan tajuk sahaja jika tugasan tidak menetapkan fokus. Jika ada fokus, gunakan format: Tajuk | Fokus perbincangan.</p>
+        <div className="space-y-3">
+          <label className="block text-xs font-semibold text-slate-600">Senarai tajuk dan fokus perbincangan</label>
+          {adminTopicRows.map((row,index)=><div key={index} className="rounded-lg border border-slate-200 bg-slate-50 p-3 space-y-2">
+            <div className="flex items-center justify-between gap-2"><span className="text-xs font-bold text-slate-700">Tajuk {index+1}</span>{adminTopicRows.length>1 && <button type="button" onClick={()=>setAdminTopicRows(rows=>rows.filter((_,i)=>i!==index))} className="text-xs text-red-700 border border-red-200 rounded-md px-2 py-1 hover:bg-red-50">Buang kotak</button>}</div>
+            <input className="w-full border rounded-lg p-2.5 text-sm bg-white" placeholder={`Masukkan tajuk pembentangan ${index+1}`} value={row.title} onChange={e=>setAdminTopicRows(rows=>rows.map((item,i)=>i===index?{...item,title:e.target.value}:item))}/>
+            <textarea className="w-full border rounded-lg p-2.5 text-sm min-h-20 bg-white" placeholder="Fokus perbincangan (pilihan — boleh dikosongkan)" value={row.focus} onChange={e=>setAdminTopicRows(rows=>rows.map((item,i)=>i===index?{...item,focus:e.target.value}:item))}/>
+          </div>)}
+          <button type="button" onClick={()=>setAdminTopicRows(rows=>[...rows,{title:'',focus:''}])} className="px-3 py-2 rounded-lg border border-purple-200 text-[#4C1D95] text-sm font-semibold hover:bg-purple-50"><Plus className="inline w-4 h-4 mr-1"/>Tambah kotak tajuk</button>
+          <p className="text-xs text-slate-500">Setiap tajuk dimasukkan dalam kotak berasingan. Fokus perbincangan tidak wajib dan boleh dikosongkan. Pentadbir boleh menambah atau membuang kotak sebelum menerbitkan tugasan.</p>
+        </div>
         <label className="text-xs text-slate-600">Maksimum ahli setiap kumpulan</label>
         <input type="number" min="2" max="10" className="w-24 border rounded-lg p-2" value={maxMembers} onChange={e=>setMaxMembers(e.target.value)}/>
         <button disabled={busy} onClick={createAssignment} className="px-4 py-2.5 rounded-lg bg-[#4C1D95] text-white text-sm font-semibold disabled:opacity-50"><Plus className="inline w-4 h-4 mr-1"/>Terbitkan Tugasan</button>
