@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
-  BookMarked,
   CheckCircle2,
   Circle,
   Download,
@@ -498,62 +497,6 @@ export function ModuleLearningView({
                         ))}
                     </div>
                   )}
-                </div>
-              )}
-
-              {/* External Links */}
-              {activeTopic.externalLinks.length > 0 && (
-                <div className="pt-4 border-t border-slate-200 space-y-3">
-                  <h3 className="text-sm font-semibold text-[#0F172A] flex items-center gap-2">
-                    <ExternalLink className="w-4 h-4 text-[#4C1D95]" />
-                    <span>Pautan Luar</span>
-                  </h3>
-                  <div className="grid sm:grid-cols-2 gap-2.5">
-                    {activeTopic.externalLinks.map((lnk, i) => {
-                      if (!isSafeHttpUrl(lnk.url)) return null;
-                      return (
-                        <a
-                          key={i}
-                          href={lnk.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="flex items-center justify-between gap-3 p-3 rounded-lg border border-slate-200 hover:border-[#4C1D95]/50 text-sm text-[#0F172A] transition-colors"
-                        >
-                          <span className="truncate font-medium">{lnk.label || lnk.url}</span>
-                          <ExternalLink className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                        </a>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-
-              {/* Reference Materials */}
-              {activeTopic.referenceMaterials && activeTopic.referenceMaterials.length > 0 && (
-                <div className="pt-4 border-t border-slate-200 space-y-3">
-                  <h3 className="text-sm font-semibold text-[#0F172A] flex items-center gap-2">
-                    <BookMarked className="w-4 h-4 text-[#9A7414]" />
-                    <span>Bahan Rujukan</span>
-                  </h3>
-                  <ol className="list-decimal pl-5 space-y-2 text-sm text-slate-700">
-                    {activeTopic.referenceMaterials.map((refItem, i) => (
-                      <li key={i} className="text-justify leading-relaxed">
-                        <span className="font-semibold text-[#0F172A]">{refItem.title}</span>
-                        {refItem.source ? <span> — {refItem.source}</span> : null}
-                        {refItem.url && isSafeHttpUrl(refItem.url) && (
-                          <a
-                            href={refItem.url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="ml-2 inline-flex items-center gap-1 text-xs font-semibold text-[#4C1D95] underline"
-                          >
-                            <span>Pautan</span>
-                            <ExternalLink className="w-3 h-3" />
-                          </a>
-                        )}
-                      </li>
-                    ))}
-                  </ol>
                 </div>
               )}
 
