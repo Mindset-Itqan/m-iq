@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import {
-  addDoc, collection, deleteDoc, doc, getDocs, onSnapshot, query, runTransaction, serverTimestamp, updateDoc, where, writeBatch,
+  addDoc, collection, deleteDoc, doc, getDoc, getDocs, onSnapshot, query, runTransaction, serverTimestamp, updateDoc, where, writeBatch,
 } from 'firebase/firestore';
 import { Download, FileSpreadsheet, FileText, Image as ImageIcon, Plus, Users } from 'lucide-react';
 import { jsPDF } from 'jspdf';
@@ -144,6 +144,10 @@ export function TopicRegistrationView() {
   const [editAssignmentGuideImagePath,setEditAssignmentGuideImagePath] = useState('');
   const [editGuidePreviewUrl,setEditGuidePreviewUrl] = useState('');
   const [guideOpen,setGuideOpen] = useState(false);
+  const [studentGuideImageUrl,setStudentGuideImageUrl] = useState('');
+  const [studentGuideText,setStudentGuideText] = useState('');
+  const [studentGuideLoading,setStudentGuideLoading] = useState(false);
+  const [studentGuideError,setStudentGuideError] = useState('');
   const [editingRegistrationId,setEditingRegistrationId] = useState('');
   const [editRegistrationTopic,setEditRegistrationTopic] = useState('');
   const [editRegistrationClass,setEditRegistrationClass] = useState('');
@@ -305,7 +309,11 @@ export function TopicRegistrationView() {
         guideImagePath: editAssignmentGuideImagePath || '',
         updatedAt: serverTimestamp()
       });
-      setNotice('Panduan dan infografik berjaya disimpan untuk tugasan ini.');
+      const saved = await getDoc(doc(db, 'groupAssignments', assignment.id));
+      const savedData = saved.data() || {};
+      const savedImage = savedData.guideImageUrl || savedData.guideImageURL || savedData.guideImage || savedData.guideImageData || '';
+      if (editAssignmentGuideImage && !savedImage) throw new Error('Teks panduan tersimpan tetapi pautan infografik tiada dalam rekod tugasan.');
+      setNotice(savedImage ? 'Panduan dan infografik telah disahkan tersimpan.' : 'Teks panduan telah disimpan. Belum ada infografik dipilih.');
     } catch (e) {
       const message = e instanceof Error ? e.message : String(e);
       setError('Panduan gagal disimpan: ' + message);
@@ -488,8 +496,8 @@ export function TopicRegistrationView() {
       </div>
       {courses.filter(c=>c.active && c.classes.some(cn=>key(cn)===key(className))).length===0 && <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">Belum ada kursus yang ditetapkan untuk kelas {className || 'anda'}. Semak pilihan “Kelas saya” di bahagian bawah menu sebelah kiri. Jika kelas sudah betul, minta admin semak kelas sasaran pada kursus.</p>}
       {courseId && visibleAssignments.length===0 && <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">Belum ada tugasan yang diterbitkan untuk kursus dan kelas ini.</p>}
-      {selectedAssignment && <div className="rounded-xl border border-blue-200 bg-blue-50 p-3 flex flex-wrap items-center justify-between gap-3"><div><p className="font-bold text-slate-800">Panduan Penghasilan Slaid</p><p className="text-xs text-slate-600">Rujuk panduan sebelum menyediakan slaid pembentangan.</p></div><button type="button" onClick={()=>setGuideOpen(true)} className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-bold text-white hover:bg-blue-800">Lihat Panduan</button></div>}
-      {guideOpen && selectedAssignment && <div className="fixed inset-0 z-50 bg-slate-950/70 p-3 sm:p-6 flex items-center justify-center" role="dialog" aria-modal="true" aria-label="Panduan Penghasilan Slaid"><div className="w-full max-w-4xl max-h-[92vh] overflow-y-auto rounded-2xl bg-white shadow-2xl"><div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b bg-white p-4"><div><h3 className="font-bold text-slate-900">Panduan Penghasilan Slaid</h3><p className="text-xs text-slate-500">{selectedAssignment.courseCode} · {selectedAssignment.title}</p></div><button type="button" onClick={()=>setGuideOpen(false)} className="rounded-lg border px-3 py-2 text-sm font-semibold">Tutup</button></div><div className="space-y-4 p-4 sm:p-6">{(selectedAssignment.guideImageUrl || selectedAssignment.guideImageURL || selectedAssignment.guideImage || selectedAssignment.guideImageData) && <img src={selectedAssignment.guideImageUrl || selectedAssignment.guideImageURL || selectedAssignment.guideImage || selectedAssignment.guideImageData} alt="Infografik Panduan Penghasilan Slaid" className="w-full h-auto rounded-lg border"/>}<div className="whitespace-pre-line text-sm leading-relaxed text-slate-800">{selectedAssignment.guideText || DEFAULT_GUIDE_TEXT}</div></div></div></div>}
+      {selectedAssignment && <div className="rounded-xl border border-blue-200 bg-blue-50 p-3 flex flex-wrap items-center justify-between gap-3"><div><p className="font-bold text-slate-800">Panduan Penghasilan Slaid</p><p className="text-xs text-slate-600">Rujuk panduan sebelum menyediakan slaid pembentangan.</p></div><button type="button" onClick={async()=>{setStudentGuideLoading(true);setStudentGuideError('');setStudentGuideImageUrl('');setStudentGuideText('');try{const snap=await getDoc(doc(db,'groupAssignments',selectedAssignment.id));const data=snap.data()||{};setStudentGuideImageUrl(data.guideImageUrl||data.guideImageURL||data.guideImage||data.guideImageData||'');setStudentGuideText(data.guideText||DEFAULT_GUIDE_TEXT);setGuideOpen(true);}catch(err){setStudentGuideError(err instanceof Error?err.message:String(err));}finally{setStudentGuideLoading(false);}}} disabled={studentGuideLoading} className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-bold text-white hover:bg-blue-800 disabled:opacity-50">{studentGuideLoading?'Memuatkan...':'Lihat Panduan'}</button></div>}
+      {guideOpen && selectedAssignment && <div className="fixed inset-0 z-50 bg-slate-950/70 p-3 sm:p-6 flex items-center justify-center" role="dialog" aria-modal="true" aria-label="Panduan Penghasilan Slaid"><div className="w-full max-w-4xl max-h-[92vh] overflow-y-auto rounded-2xl bg-white shadow-2xl"><div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b bg-white p-4"><div><h3 className="font-bold text-slate-900">Panduan Penghasilan Slaid</h3><p className="text-xs text-slate-500">{selectedAssignment.courseCode} · {selectedAssignment.title}</p></div><button type="button" onClick={()=>setGuideOpen(false)} className="rounded-lg border px-3 py-2 text-sm font-semibold">Tutup</button></div><div className="space-y-4 p-4 sm:p-6">{studentGuideImageUrl ? <img src={studentGuideImageUrl} alt="Infografik Panduan Penghasilan Slaid" className="w-full h-auto rounded-lg border" onError={()=>setStudentGuideError('Pautan infografik wujud tetapi imej tidak dapat dimuatkan. Semak akses Firebase Storage.')}/> : <p className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-800">Infografik belum disimpan pada tugasan ini. Sila maklumkan kepada pensyarah.</p>}{studentGuideError && <p className="rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-800">{studentGuideError}</p>}<div className="whitespace-pre-line text-sm leading-relaxed text-slate-800">{studentGuideText || selectedAssignment.guideText || DEFAULT_GUIDE_TEXT}</div></div></div></div>}
       {selectedAssignment && <div className="grid sm:grid-cols-2 gap-3">{topicItems.map(item=>{
         const taken=takenTopics.some(x=>key(x)===key(item.title));
         return <button key={item.title} disabled={taken} onClick={()=>setTopic(item.title)} className={'text-left rounded-lg border p-4 text-sm '+(topic===item.title?'border-[#4C1D95] bg-purple-50':'border-slate-200')+(taken?' opacity-50 cursor-not-allowed':'')}>
