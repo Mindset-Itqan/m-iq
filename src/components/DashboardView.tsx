@@ -138,7 +138,10 @@ export function DashboardView({
   const learningModules = modules.filter(
     (m) => m.sectionType === 'learning' && (isAdmin || m.status === 'published')
   );
-  const navCards = modules.filter((m) => m.slug !== 'dashboard' && (isAdmin || (m.slug !== 'rubrik-kualiti-tugasan' && m.sectionType !== 'rubric')));
+  // Rubrik Kualiti Tugasan tidak dipaparkan dalam peta navigasi utama; akses pentadbir kekal melalui CMS.
+  const navCards = modules.filter(
+    (m) => m.slug !== 'dashboard' && m.slug !== 'rubrik-kualiti-tugasan' && m.sectionType !== 'rubric'
+  );
 
   return (
     <div className="space-y-8">
