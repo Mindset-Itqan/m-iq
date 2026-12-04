@@ -10,16 +10,17 @@ import { db } from '../../lib/firebase';
 type Course = { id: string; code: string; name: string; classes: string[]; active: boolean };
 type AssignmentTopic = { title: string; focus: string };
 type Assignment = { id: string; courseId: string; courseCode: string; courseName: string; title: string; topics: (string | AssignmentTopic)[]; classes: string[]; maxMembers: number; isOpen: boolean };
-type Registration = { id: string; courseId: string; courseCode: string; courseName: string; assignmentId: string; assignmentTitle: string; className: string; topic: string; leaderName: string; leaderUid: string; members: string[]; createdAt?: { seconds?: number } };
+type GroupMember = { name: string; registrationNo: string };
+type Registration = { id: string; courseId: string; courseCode: string; courseName: string; assignmentId: string; assignmentTitle: string; className: string; topic: string; leaderName: string; leaderUid: string; members: string[]; memberDetails?: GroupMember[]; createdAt?: { seconds?: number } };
 
 const clean = (s: string) => s.trim().replace(/\s+/g, ' ');
 const key = (s: string) => clean(s).toLocaleLowerCase('ms');
 const dateText = (v?: { seconds?: number }) => v?.seconds ? new Date(v.seconds * 1000).toLocaleString('ms-MY') : '-';
 
 function downloadExcel(rows: Registration[]) {
-  const headers = ['Kod Kursus','Nama Kursus','Tugasan','Kelas','Tajuk','Ketua Kumpulan','Ahli Kumpulan','Tarikh Daftar'];
+  const headers = ['Kod Kursus','Nama Kursus','Tugasan','Kelas','Tajuk','Nama','No. Pendaftaran','Peranan','Tarikh Daftar'];
   const esc = (v: unknown) => String(v ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-  const table = [headers, ...rows.map(r => [r.courseCode,r.courseName,r.assignmentTitle,r.className,r.topic,r.leaderName,r.members.join('; '),dateText(r.createdAt)])];
+  const table = [headers, ...rows.flatMap(r => (r.memberDetails?.length ? r.memberDetails : [{name:r.leaderName,registrationNo:''},...r.members.slice(1).map(name=>({name,registrationNo:''}))]).map((m,i)=>[r.courseCode,r.courseName,r.assignmentTitle,r.className,r.topic,m.name,m.registrationNo,i===0?'Ketua':'Ahli',dateText(r.createdAt)]))];
   const html = '<html><head><meta charset="utf-8"></head><body><table border="1">' +
     table.map((row,i) => '<tr>' + row.map(v => '<td>' + esc(v) + '</td>').join('') + '</tr>').join('') +
     '</table></body></html>';
@@ -32,8 +33,8 @@ function downloadPdf(rows: Registration[], title: string) {
   const pdf = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
   pdf.setFontSize(15); pdf.text(title, 14, 15);
   pdf.setFontSize(8);
-  const cols = ['Kursus / Tugasan','Kelas','Tajuk','Ketua','Ahli Kumpulan','Tarikh'];
-  const widths = [48,22,48,38,86,34];
+  const cols = ['Kursus / Tugasan','Kelas','Tajuk','Nama','No. Daftar','Peranan','Tarikh'];
+  const widths = [43,20,42,38,30,22,31];
   let y = 23;
   const drawRow = (vals: string[], bold = false) => {
     let x = 14; const lines = vals.map((v,i) => pdf.splitTextToSize(v, widths[i]-3));
@@ -44,10 +45,7 @@ function downloadPdf(rows: Registration[], title: string) {
     y += h;
   };
   drawRow(cols,true);
-  rows.forEach(r => drawRow([
-    r.courseCode + ' ' + r.courseName + '\n' + r.assignmentTitle,
-    r.className, r.topic, r.leaderName, r.members.join(', '), dateText(r.createdAt),
-  ]));
+  rows.forEach(r => (r.memberDetails?.length ? r.memberDetails : [{name:r.leaderName,registrationNo:''},...r.members.slice(1).map(name=>({name,registrationNo:''}))]).forEach((m,i)=>drawRow([r.courseCode+' '+r.courseName+'\n'+r.assignmentTitle,r.className,r.topic,m.name,m.registrationNo,i===0?'Ketua':'Ahli',dateText(r.createdAt)])));
   pdf.save('Laporan_Pendaftaran_Kumpulan.pdf');
 }
 
@@ -59,8 +57,7 @@ export function TopicRegistrationView() {
   const [courseId,setCourseId] = useState('');
   const [assignmentId,setAssignmentId] = useState('');
   const [topic,setTopic] = useState('');
-  const [leader,setLeader] = useState(profile?.displayName || user?.displayName || '');
-  const [membersText,setMembersText] = useState('');
+  const [memberRows,setMemberRows] = useState<GroupMember[]>([{name:profile?.displayName || user?.displayName || '',registrationNo:''}]);
   const [busy,setBusy] = useState(false);
   const [notice,setNotice] = useState('');
   const [error,setError] = useState('');
@@ -261,11 +258,14 @@ export function TopicRegistrationView() {
 
   const register = async () => {
     setError('');setNotice('');
-    if (!user || !profile || !className || !selectedAssignment || !topic || !clean(leader)) { setError('Sila lengkapkan pilihan kursus, tugasan, tajuk dan nama ketua kumpulan. Pastikan kelas telah ditetapkan dalam profil.'); return; }
-    const members=membersText.split('\n').map(clean).filter(Boolean);
-    const allMembers=[clean(leader),...members];
+    if (!user || !profile || !className || !selectedAssignment || !topic) { setError('Sila lengkapkan pilihan kursus, tugasan dan tajuk. Pastikan kelas telah ditetapkan dalam profil.'); return; }
+    const memberDetails=memberRows.map(row=>({name:clean(row.name),registrationNo:clean(row.registrationNo)}));
+    if (memberDetails.some(row=>!row.name || !row.registrationNo)) { setError('Lengkapkan nama dan nombor pendaftaran bagi setiap ahli kumpulan.');return; }
+    const allMembers=memberDetails.map(row=>row.name);
     const unique=allMembers.map(key);
     if (new Set(unique).size !== unique.length) { setError('Nama ahli kumpulan tidak boleh berulang.');return; }
+    const uniqueNos=memberDetails.map(row=>key(row.registrationNo));
+    if (new Set(uniqueNos).size !== uniqueNos.length) { setError('Nombor pendaftaran ahli kumpulan tidak boleh berulang.');return; }
     if (allMembers.length > selectedAssignment.maxMembers) { setError('Bilangan ahli melebihi had maksimum kumpulan.');return; }
     if (allMembers.length < 2) { setError('Masukkan sekurang-kurangnya seorang ahli selain ketua kumpulan.');return; }
     const regId = [assignmentId,className,topic].map(s=>encodeURIComponent(s)).join('__').slice(0,480);
@@ -278,10 +278,10 @@ export function TopicRegistrationView() {
         if(lock.exists()) throw new Error('Anda telah mendaftar kumpulan bagi tugasan ini. Satu kumpulan sahaja dibenarkan untuk setiap tugasan.');
         const taken=await tx.get(regRef);
         if(taken.exists()) throw new Error('Tajuk ini telah dipilih oleh kumpulan lain. Sila pilih tajuk yang masih tersedia.');
-        tx.set(regRef,{courseId:selectedAssignment.courseId,courseCode:selectedAssignment.courseCode,courseName:selectedAssignment.courseName,assignmentId,assignmentTitle:selectedAssignment.title,className,topic,leaderName:clean(leader),leaderUid:user.uid,members:allMembers,createdAt:serverTimestamp()});
+        tx.set(regRef,{courseId:selectedAssignment.courseId,courseCode:selectedAssignment.courseCode,courseName:selectedAssignment.courseName,assignmentId,assignmentTitle:selectedAssignment.title,className,topic,leaderName:memberDetails[0].name,leaderUid:user.uid,members:allMembers,memberDetails,createdAt:serverTimestamp()});
         tx.set(lockRef,{userId:user.uid,assignmentId,registrationId:regId,createdAt:serverTimestamp()});
       });
-      setNotice('Pendaftaran kumpulan berjaya direkodkan.');setTopic('');setMembersText('');
+      setNotice('Pendaftaran kumpulan berjaya direkodkan.');setTopic('');setMemberRows([{name:profile?.displayName || user?.displayName || '',registrationNo:''}]);
     } catch(e) { setError(e instanceof Error ? e.message : 'Pendaftaran gagal.'); } finally { setBusy(false); }
   };
 
@@ -344,9 +344,16 @@ export function TopicRegistrationView() {
           <div className="text-sm font-semibold text-[#4C1D95]">Tajuk dipilih: {topic}</div>
           {selectedTopic?.focus && <div className="text-sm text-slate-700"><b>Fokus perbincangan:</b><p className="mt-1 leading-relaxed">{selectedTopic.focus}</p></div>}
         </div>
-        <input className="w-full border rounded-lg p-2.5 text-sm" placeholder="Nama ketua kumpulan" value={leader} onChange={e=>setLeader(e.target.value)}/>
-        <textarea className="w-full border rounded-lg p-2.5 text-sm min-h-28" placeholder="Nama ahli kumpulan lain — satu nama bagi setiap baris" value={membersText} onChange={e=>setMembersText(e.target.value)}/>
-        <p className="text-xs text-slate-500">Maksimum {selectedAssignment?.maxMembers} orang termasuk ketua. Ketua kumpulan hanya boleh menghantar satu pendaftaran bagi tugasan ini. Pastikan nama ahli tidak didaftarkan dalam kumpulan lain.</p>
+        <div className="space-y-3">
+          <div className="flex items-center justify-between gap-2"><p className="text-sm font-semibold text-slate-800">Maklumat ahli kumpulan</p><span className="text-xs text-slate-500">{memberRows.length}/{selectedAssignment?.maxMembers || 0} orang</span></div>
+          {memberRows.map((row,index)=><div key={index} className="rounded-lg border border-slate-200 bg-slate-50 p-3 space-y-2">
+            <div className="flex items-center justify-between"><span className="text-xs font-bold text-slate-700">{index===0?'Ketua kumpulan':`Ahli kumpulan ${index}`}</span>{index>0&&<button type="button" onClick={()=>setMemberRows(rows=>rows.filter((_,i)=>i!==index))} className="text-xs text-red-700 border border-red-200 rounded-md px-2 py-1">Buang</button>}</div>
+            <input className="w-full border rounded-lg p-2.5 text-sm bg-white" placeholder="Nama penuh seperti dalam rekod rasmi" value={row.name} onChange={e=>setMemberRows(rows=>rows.map((item,i)=>i===index?{...item,name:e.target.value}:item))}/>
+            <input className="w-full border rounded-lg p-2.5 text-sm bg-white" placeholder="Nombor pendaftaran pelajar" value={row.registrationNo} onChange={e=>setMemberRows(rows=>rows.map((item,i)=>i===index?{...item,registrationNo:e.target.value}:item))}/>
+          </div>)}
+          <button type="button" disabled={memberRows.length >= (selectedAssignment?.maxMembers || 5)} onClick={()=>setMemberRows(rows=>[...rows,{name:'',registrationNo:''}])} className="rounded-lg border border-purple-200 px-3 py-2 text-sm font-semibold text-[#4C1D95] disabled:opacity-40">+ Tambah ahli kumpulan</button>
+        </div>
+        <p className="text-xs text-slate-500">Maksimum {selectedAssignment?.maxMembers} orang termasuk ketua. Lengkapkan nama dan nombor pendaftaran setiap ahli. Ketua kumpulan hanya boleh menghantar satu pendaftaran bagi tugasan ini.</p>
         <button disabled={busy} onClick={register} className="px-5 py-2.5 rounded-lg bg-[#4C1D95] text-white text-sm font-bold disabled:opacity-50">{busy?'Sedang mendaftar...':'Hantar Pendaftaran Kumpulan'}</button>
       </div>}
     </section>}
@@ -368,7 +375,7 @@ export function TopicRegistrationView() {
         <select className="border rounded-lg p-2 text-xs" value={filterClass} onChange={e=>setFilterClass(e.target.value)}><option value="all">Semua kelas</option>{Array.from(new Set(registrations.map(r=>r.className))).sort().map(c=><option key={c} value={c}>{c}</option>)}</select>
       </div>}
       {filteredRows.length===0 ? <p className="text-sm text-slate-500 py-6 text-center">Belum ada pendaftaran direkodkan.</p> :
-        <div className="overflow-x-auto"><table className="w-full text-xs text-left"><thead><tr className="bg-slate-50 text-slate-600"><th className="p-2">Kursus / Tugasan</th><th className="p-2">Kelas</th><th className="p-2">Tajuk</th><th className="p-2">Ketua & Ahli Kumpulan</th><th className="p-2">Tarikh</th></tr></thead><tbody>{filteredRows.map(r=><tr key={r.id} className="border-t align-top"><td className="p-2">{r.courseCode} · {r.courseName}<br/><b>{r.assignmentTitle}</b></td><td className="p-2">{r.className}</td><td className="p-2">{r.topic}</td><td className="p-2">{r.members.map((m,i)=><div key={m+i}>{i===0?'Ketua: ':'• '}{m}</div>)}</td><td className="p-2 whitespace-nowrap">{dateText(r.createdAt)}</td></tr>)}</tbody></table></div>}
+        <div className="overflow-x-auto"><table className="w-full text-xs text-left"><thead><tr className="bg-slate-50 text-slate-600"><th className="p-2">Kursus / Tugasan</th><th className="p-2">Kelas</th><th className="p-2">Tajuk</th><th className="p-2">Ketua & Ahli Kumpulan</th><th className="p-2">Tarikh</th></tr></thead><tbody>{filteredRows.map(r=><tr key={r.id} className="border-t align-top"><td className="p-2">{r.courseCode} · {r.courseName}<br/><b>{r.assignmentTitle}</b></td><td className="p-2">{r.className}</td><td className="p-2">{r.topic}</td><td className="p-2">{(r.memberDetails?.length?r.memberDetails:r.members.map(name=>({name,registrationNo:''}))).map((m,i)=><div key={m.name+i}>{i===0?'Ketua: ':'• '}{m.name}{m.registrationNo?` · ${m.registrationNo}`:''}</div>)}</td><td className="p-2 whitespace-nowrap">{dateText(r.createdAt)}</td></tr>)}</tbody></table></div>}
     </section>
   </div>;
 }
