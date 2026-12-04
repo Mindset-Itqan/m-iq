@@ -101,30 +101,37 @@ export function TopicRegistrationView() {
 
   const deleteCourse = async (course: Course) => {
     setError(''); setNotice('');
-    const duplicate = courses.find(c => c.id !== course.id
+    const replacementCourse = courses.find(c => c.id !== course.id
       && key(c.code) === key(course.code)
-      && key(c.name) === key(course.name)
-      && c.classes.map(key).sort().join('|') === course.classes.map(key).sort().join('|'));
-    if (!duplicate) {
-      setError(`Rekod ${course.code} tidak dikenal pasti sebagai pendua. Untuk keselamatan, rekod kursus yang mempunyai tugasan atau pendaftaran tidak boleh dipadam terus.`);
+      && key(c.name) === key(course.name));
+    if (!replacementCourse) {
+      setError(`Tiada rekod kursus ${course.code} yang sepadan untuk menerima tugasan. Kursus ini tidak dipadam bagi mengelakkan kehilangan data.`);
       return;
     }
-    if (!window.confirm(`Padam rekod pendua ${course.code}? Tugasan dan pendaftaran yang berkaitan akan dikekalkan dengan dipautkan kepada rekod kursus yang satu lagi.`)) return;
+    const linkedAssignments = assignments.filter(a => a.courseId === course.id);
+    const linkedRegistrations = registrations.filter(reg => reg.courseId === course.id);
+    if (!window.confirm(`Padam rekod kelas ${course.classes.join(', ')} bagi ${course.code}? ${linkedAssignments.length} tugasan dan ${linkedRegistrations.length} pendaftaran berkaitan akan dipindahkan ke rekod kursus yang dikekalkan (kelas: ${replacementCourse.classes.join(', ')}). Rekod pelajar tidak akan dipadam.`)) return;
     setBusy(true);
     try {
       const batch = writeBatch(db);
-      assignments.filter(a => a.courseId === course.id).forEach(a => {
-        batch.update(doc(db, 'groupAssignments', a.id), { courseId: duplicate.id });
-      });
-      registrations.filter(reg => reg.courseId === course.id).forEach(reg => {
-        batch.update(doc(db, 'groupRegistrations', reg.id), { courseId: duplicate.id });
-      });
+      linkedAssignments.forEach(a => batch.update(doc(db, 'groupAssignments', a.id), {
+        courseId: replacementCourse.id,
+        courseCode: replacementCourse.code,
+        courseName: replacementCourse.name,
+        classes: replacementCourse.classes,
+        updatedAt: serverTimestamp()
+      }));
+      linkedRegistrations.forEach(reg => batch.update(doc(db, 'groupRegistrations', reg.id), {
+        courseId: replacementCourse.id,
+        courseCode: replacementCourse.code,
+        courseName: replacementCourse.name
+      }));
       batch.delete(doc(db, 'groupCourses', course.id));
       await batch.commit();
-      setNotice(`Rekod pendua ${course.code} berjaya dipadam. Tugasan dan pendaftaran dikekalkan.`);
-      if (courseId === course.id) setCourseId(duplicate.id);
+      setNotice(`Rekod kursus kelas ${course.classes.join(', ')} berjaya dipadam. Tugasan dan pendaftaran berkaitan dipindahkan ke kelas ${replacementCourse.classes.join(', ')}.`);
+      if (courseId === course.id) setCourseId(replacementCourse.id);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Gagal memadam rekod pendua. Semak kebenaran Firestore.');
+      setError(e instanceof Error ? e.message : 'Gagal memadam rekod kursus. Semak kebenaran Firestore.');
     } finally { setBusy(false); }
   };
 
