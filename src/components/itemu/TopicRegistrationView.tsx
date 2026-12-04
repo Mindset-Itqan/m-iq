@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-  addDoc, collection, deleteDoc, doc, onSnapshot, query, runTransaction, serverTimestamp, where, writeBatch,
+  addDoc, collection, deleteDoc, doc, getDocs, onSnapshot, query, runTransaction, serverTimestamp, where, writeBatch,
 } from 'firebase/firestore';
 import { Download, FileSpreadsheet, FileText, Plus, Users } from 'lucide-react';
 import { jsPDF } from 'jspdf';
@@ -74,6 +74,7 @@ export function TopicRegistrationView() {
   const [filterCourse,setFilterCourse] = useState('all');
   const [filterAssignment,setFilterAssignment] = useState('all');
   const [filterClass,setFilterClass] = useState('all');
+  const [expandedAssignmentId,setExpandedAssignmentId] = useState('');
 
   useEffect(() => {
     const unsubs = [
@@ -172,6 +173,32 @@ export function TopicRegistrationView() {
     } catch(e) { setError(e instanceof Error ? e.message : 'Gagal menyimpan tugasan.'); } finally { setBusy(false); }
   };
 
+  const deleteAssignment = async (assignment: Assignment) => {
+    setError(''); setNotice('');
+    const relatedRegistrations = registrations.filter(r => r.assignmentId === assignment.id);
+    const count = relatedRegistrations.length;
+    if (!window.confirm(`Padam tugasan "${assignment.title}" untuk kursus ${assignment.courseCode}? Tindakan ini akan memadam ${count} pendaftaran kumpulan yang berkaitan dan membuka semula tajuk-tajuk tersebut untuk dipilih. Tindakan ini tidak boleh dibuat asal.`)) return;
+    setBusy(true);
+    try {
+      const lockSnap = await getDocs(query(collection(db, 'groupStudentLocks'), where('assignmentId', '==', assignment.id)));
+      const refs = [
+        ...relatedRegistrations.map(r => doc(db, 'groupRegistrations', r.id)),
+        ...lockSnap.docs.map(d => d.ref),
+        doc(db, 'groupAssignments', assignment.id),
+      ];
+      for (let i = 0; i < refs.length; i += 400) {
+        const batch = writeBatch(db);
+        refs.slice(i, i + 400).forEach(ref => batch.delete(ref));
+        await batch.commit();
+      }
+      if (assignmentId === assignment.id) { setAssignmentId(''); setTopic(''); }
+      if (expandedAssignmentId === assignment.id) setExpandedAssignmentId('');
+      setNotice(`Tugasan "${assignment.title}" berjaya dipadam. ${count} pendaftaran kumpulan berkaitan turut dipadam.`);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Gagal memadam tugasan. Semak kebenaran Firestore.');
+    } finally { setBusy(false); }
+  };
+
   const register = async () => {
     setError('');setNotice('');
     if (!user || !profile || !className || !selectedAssignment || !topic || !clean(leader)) { setError('Sila lengkapkan pilihan kursus, tugasan, tajuk dan nama ketua kumpulan. Pastikan kelas telah ditetapkan dalam profil.'); return; }
@@ -228,7 +255,7 @@ Perlembagaan Persekutuan sebagai Undang-Undang Tertinggi Negara | Maksud keluhur
         <label className="text-xs text-slate-600">Maksimum ahli setiap kumpulan</label>
         <input type="number" min="2" max="10" className="w-24 border rounded-lg p-2" value={maxMembers} onChange={e=>setMaxMembers(e.target.value)}/>
         <button disabled={busy} onClick={createAssignment} className="px-4 py-2.5 rounded-lg bg-[#4C1D95] text-white text-sm font-semibold disabled:opacity-50"><Plus className="inline w-4 h-4 mr-1"/>Terbitkan Tugasan</button>
-        <div className="border-t pt-3 mt-2 space-y-2"><p className="text-xs font-semibold text-slate-700">Tugasan yang telah diterbitkan {courseId ? 'untuk kursus ini' : ''}</p>{assignments.filter(a=>!courseId || a.courseId===courseId).length===0 ? <p className="text-xs text-slate-400">Belum ada tugasan diterbitkan. Pilih kursus dan tambah tugasan di atas.</p> : assignments.filter(a=>!courseId || a.courseId===courseId).map(a=><div key={a.id} className="rounded-lg bg-slate-50 border border-slate-200 px-3 py-2 text-xs"><b>{a.title}</b><p className="text-slate-500 mt-1">{a.courseCode} · {a.topics.length} tajuk · Kelas: {a.classes.join(', ')}</p></div>)}</div>
+        <div className="border-t pt-3 mt-2 space-y-2"><p className="text-xs font-semibold text-slate-700">Tugasan yang telah diterbitkan {courseId ? 'untuk kursus ini' : ''}</p>{assignments.filter(a=>!courseId || a.courseId===courseId).length===0 ? <p className="text-xs text-slate-400">Belum ada tugasan diterbitkan. Pilih kursus dan tambah tugasan di atas.</p> : assignments.filter(a=>!courseId || a.courseId===courseId).map(a=><div key={a.id} className="rounded-lg bg-slate-50 border border-slate-200 px-3 py-3 text-xs space-y-2"><div className="flex items-start justify-between gap-2"><div className="min-w-0"><b>{a.title}</b><p className="text-slate-500 mt-1">{a.courseCode} · {a.topics.length} tajuk · Kelas: {a.classes.join(', ')}</p></div><div className="flex shrink-0 gap-2"><button type="button" onClick={()=>setExpandedAssignmentId(expandedAssignmentId===a.id?'':a.id)} className="rounded-md border border-slate-300 px-2 py-1.5 text-slate-700 hover:bg-white">{expandedAssignmentId===a.id?'Tutup':'Lihat isi'}</button><button type="button" disabled={busy} onClick={()=>void deleteAssignment(a)} className="rounded-md border border-red-200 px-2 py-1.5 text-red-700 hover:bg-red-50 disabled:opacity-50">Padam</button></div></div>{expandedAssignmentId===a.id && <div className="border-t pt-2 space-y-2"><p><b>Kursus:</b> {a.courseCode} – {a.courseName}</p><p><b>Kelas sasaran:</b> {a.classes.join(', ')}</p><p><b>Maksimum ahli kumpulan:</b> {a.maxMembers}</p><p><b>Status:</b> {a.isOpen?'Diterbitkan / dibuka':'Ditutup'}</p><p className="font-semibold">Senarai tajuk dan fokus perbincangan</p>{a.topics.map((item,i)=>{const t=typeof item==='string'?{title:item,focus:''}:item;return <div key={i} className="rounded-md border bg-white p-2"><p><b>{i+1}. {t.title}</b></p>{t.focus&&<p className="text-slate-600 mt-1"><b>Fokus:</b> {t.focus}</p>}</div>})}</div>}</div>)}</div>
       </section>
     </div> : <section className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
       <h3 className="font-bold text-slate-900">Daftar kumpulan tugasan</h3>
