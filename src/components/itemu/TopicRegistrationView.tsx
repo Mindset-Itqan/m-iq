@@ -322,10 +322,6 @@ export function TopicRegistrationView() {
     try {
       await updateDoc(doc(db, 'groupAssignments', assignment.id), {
         guideText: editAssignmentGuideText.trim(),
-        guideImageUrl: editAssignmentGuideImage || '',
-        guideImage: editAssignmentGuideImage || '',
-        guideImageURL: editAssignmentGuideImage || '',
-        guideImagePath: editAssignmentGuideImagePath || '',
         updatedAt: serverTimestamp()
       });
       const saved = await getDoc(doc(db, 'groupAssignments', assignment.id));
