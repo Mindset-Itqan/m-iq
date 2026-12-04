@@ -1060,7 +1060,7 @@ service cloud.firestore {
     }
 
     match /groupStudentLocks/{lockId} {
-      allow get: if isAdmin() || (canAccessApp() && lockId.matches('^.+__' + request.auth.uid + '$'));
+      allow get: if isAdmin() || (canAccessApp() && lockId.split('__').size() == 2 && lockId.split('__')[1] == request.auth.uid);
       allow list: if isAdmin();
       allow create: if canAccessApp()
         && incoming().userId == request.auth.uid
