@@ -139,9 +139,13 @@ export function DashboardView({
     (m) => m.sectionType === 'learning' && (isAdmin || m.status === 'published')
   );
   // Rubrik Kualiti Tugasan tidak dipaparkan dalam peta navigasi utama; akses pentadbir kekal melalui CMS.
-  const navCards = modules.filter(
-    (m) => m.slug !== 'dashboard' && m.slug !== 'rubrik-kualiti-tugasan' && m.sectionType !== 'rubric'
-  );
+  const navCards = modules.filter((m) => {
+    const isRubricModule =
+      m.slug === 'rubrik-kualiti-tugasan' ||
+      m.sectionType === 'rubric' ||
+      (m.title || '').toLocaleLowerCase('ms').includes('rubrik kualiti tugasan');
+    return m.slug !== 'dashboard' && !isRubricModule;
+  });
 
   return (
     <div className="space-y-8">
