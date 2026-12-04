@@ -261,18 +261,35 @@ export function TopicRegistrationView() {
     } catch(e) { setError(e instanceof Error ? e.message : 'Gagal menyimpan tugasan.'); } finally { setBusy(false); }
   };
 
-  const startEditAssignment = (assignment: Assignment) => {
+  const startEditAssignment = async (assignment: Assignment) => {
+    setError(''); setNotice('Memuatkan maklumat tugasan terkini...');
     setEditingAssignmentId(assignment.id);
-    setEditAssignmentTitle(assignment.title);
-    setEditAssignmentTopics(assignment.topics.map(item => typeof item === 'string' ? {title:item,focus:''} : {title:item.title,focus:item.focus || ''}));
-    setEditAssignmentClasses([...assignment.classes]);
-    setEditAssignmentMaxMembers(String(assignment.maxMembers));
-    setEditAssignmentGuideText(assignment.guideText || DEFAULT_GUIDE_TEXT);
-    setEditAssignmentGuideImage(assignment.guideImageUrl || assignment.guideImageData || '');
-    setEditAssignmentGuideImagePath(assignment.guideImagePath || '');
-    setEditGuidePreviewUrl(assignment.guideImageUrl || assignment.guideImageData || '');
     setExpandedAssignmentId(assignment.id);
-    setError(''); setNotice('');
+    try {
+      const freshSnap = await getDoc(doc(db, 'groupAssignments', assignment.id));
+      const latest = freshSnap.exists() ? freshSnap.data() : assignment;
+      const imageUrl = String(latest.guideImageUrl || latest.guideImageURL || latest.guideImage || latest.guideImageData || '');
+      setEditAssignmentTitle(String(latest.title || assignment.title));
+      setEditAssignmentTopics((latest.topics || assignment.topics).map((item: any) => typeof item === 'string' ? {title:item,focus:''} : {title:item.title,focus:item.focus || ''}));
+      setEditAssignmentClasses([...(latest.classes || assignment.classes)]);
+      setEditAssignmentMaxMembers(String(latest.maxMembers || assignment.maxMembers));
+      setEditAssignmentGuideText(String(latest.guideText || DEFAULT_GUIDE_TEXT));
+      setEditAssignmentGuideImage(imageUrl);
+      setEditAssignmentGuideImagePath(String(latest.guideImagePath || ''));
+      setEditGuidePreviewUrl(imageUrl);
+      setPendingGuideFile(null);
+      setNotice(imageUrl ? 'Infografik sedia ada berjaya dimuatkan.' : 'Tiada infografik tersimpan pada rekod tugasan ini.');
+    } catch (err) {
+      setError('Gagal mendapatkan data tugasan terkini: ' + (err instanceof Error ? err.message : String(err)));
+      setEditAssignmentTitle(assignment.title);
+      setEditAssignmentTopics(assignment.topics.map(item => typeof item === 'string' ? {title:item,focus:''} : {title:item.title,focus:item.focus || ''}));
+      setEditAssignmentClasses([...assignment.classes]);
+      setEditAssignmentMaxMembers(String(assignment.maxMembers));
+      setEditAssignmentGuideText(assignment.guideText || DEFAULT_GUIDE_TEXT);
+      setEditAssignmentGuideImage('');
+      setEditAssignmentGuideImagePath('');
+      setEditGuidePreviewUrl('');
+    }
   };
 
   const saveAssignment = async (assignment: Assignment) => {
