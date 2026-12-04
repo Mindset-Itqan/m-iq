@@ -84,9 +84,21 @@ export function NavigationSidebar({
     finally { setClassSaving(false); }
   };
 
-  const visibleModules = isAdmin
-    ? modules
-    : modules.filter((m) => m.status === 'published');
+  // Rubrik Kualiti Tugasan disembunyikan daripada navigasi pelajar buat sementara.
+  // Pentadbir masih boleh mengakses modul ini melalui mod pentadbir.
+  const visibleModules = (() => {
+    const items = (isAdmin ? modules : modules.filter((m) => m.status === 'published'))
+      .filter((m) => isAdmin || (m.slug !== 'rubrik-kualiti-tugasan' && m.sectionType !== 'rubric'));
+    // Pastikan Maklum Balas dipaparkan tepat selepas i-TEMU.
+    const feedbackIndex = items.findIndex((m) => m.slug === 'maklum-balas' || m.sectionType === 'feedback');
+    const appointmentIndex = items.findIndex((m) => m.slug === 'i-temu-pensyarah' || m.sectionType === 'appointment');
+    if (feedbackIndex !== -1 && appointmentIndex !== -1 && feedbackIndex !== appointmentIndex + 1) {
+      const [feedbackModule] = items.splice(feedbackIndex, 1);
+      const newAppointmentIndex = items.findIndex((m) => m.slug === 'i-temu-pensyarah' || m.sectionType === 'appointment');
+      items.splice(newAppointmentIndex + 1, 0, feedbackModule);
+    }
+    return items;
+  })();
 
   const navContent = (
     <div className="flex flex-col h-full bg-[#0A1128] text-slate-200 w-72 border-r border-slate-800">
