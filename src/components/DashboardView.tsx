@@ -138,7 +138,7 @@ export function DashboardView({
   const learningModules = modules.filter(
     (m) => m.sectionType === 'learning' && (isAdmin || m.status === 'published')
   );
-  const navCards = modules.filter((m) => m.slug !== 'dashboard');
+  const navCards = modules.filter((m) => m.slug !== 'dashboard' && (isAdmin || (m.slug !== 'rubrik-kualiti-tugasan' && m.sectionType !== 'rubric')));
 
   return (
     <div className="space-y-8">
@@ -153,7 +153,7 @@ export function DashboardView({
               Membina Minda Itqan, Membudayakan Kualiti dalam Tindakan
             </h1>
             <p className="text-sm text-slate-600 text-justify leading-relaxed mb-6">
-              Selamat datang ke portal pembelajaran digital M-IQ (Mindset Itqan). Terokai setiap modul secara berurutan, lengkapkan senarai semak lima fasa Itqan serta penilaian kendiri, semak rubrik kualiti tugasan dan rekodkan refleksi peribadi anda bagi memastikan setiap tugasan akademik dihasilkan dengan teliti, beretika dan berkualiti tinggi.
+              Selamat datang ke portal pembelajaran digital M-IQ (Mindset Itqan). Terokai setiap modul secara berurutan, lengkapkan senarai semak lima fasa Itqan serta penilaian kendiri, dan rekodkan refleksi peribadi anda bagi memastikan setiap tugasan akademik dihasilkan dengan teliti, beretika dan berkualiti tinggi.
             </p>
           </div>
 
@@ -243,9 +243,9 @@ export function DashboardView({
           <div className="text-2xl font-bold text-[#0F172A] tabular-nums">
             {myReflections.length} Rekod
           </div>
-          <div className="text-xs text-slate-500 mt-1 tabular-nums">
+          {isAdmin && <div className="text-xs text-slate-500 mt-1 tabular-nums">
             Rubrik tugasan: {rubricPct}% ({rubricAnsweredCount}/{publishedRubrics.length})
-          </div>
+          </div>}
         </div>
       </section>
 
@@ -411,7 +411,7 @@ export function DashboardView({
                 )}
               </div>
 
-              <div className="p-3.5 rounded-lg bg-[#F8F9FC] border border-slate-200 flex items-center justify-between gap-3">
+              {isAdmin && (              <div className="p-3.5 rounded-lg bg-[#F8F9FC] border border-slate-200 flex items-center justify-between gap-3">
                 <div>
                   <div className="font-semibold text-[#0F172A]">Rubrik Kualiti Tugasan</div>
                   <div className="text-slate-600 mt-0.5 tabular-nums">
@@ -425,7 +425,7 @@ export function DashboardView({
                 >
                   Buka Rubrik
                 </button>
-              </div>
+              </div>)}
 
               <div className="p-3.5 rounded-lg bg-[#F3E8FF]/40 border border-[#C59B27]/40 flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3 min-w-0">
