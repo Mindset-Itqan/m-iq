@@ -9,7 +9,7 @@ import { db, uploadMediaToStorage } from '../../lib/firebase';
 
 type Course = { id: string; code: string; name: string; classes: string[]; active: boolean };
 type AssignmentTopic = { title: string; focus: string };
-type Assignment = { id: string; courseId: string; courseCode: string; courseName: string; title: string; topics: (string | AssignmentTopic)[]; classes: string[]; maxMembers: number; isOpen: boolean; guideText?: string; guideImageData?: string; guideImageUrl?: string; guideImagePath?: string };
+type Assignment = { id: string; courseId: string; courseCode: string; courseName: string; title: string; topics: (string | AssignmentTopic)[]; classes: string[]; maxMembers: number; isOpen: boolean; guideText?: string; guideImageData?: string; guideImageUrl?: string; guideImageURL?: string; guideImage?: string; guideImagePath?: string };
 type GroupMember = { name: string; registrationNo: string };
 type Registration = { id: string; courseId: string; courseCode: string; courseName: string; assignmentId: string; assignmentTitle: string; className: string; topic: string; leaderName: string; leaderUid: string; members: string[]; memberDetails?: GroupMember[]; createdAt?: { seconds?: number } };
 
