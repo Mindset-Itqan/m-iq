@@ -251,7 +251,7 @@ export function TopicRegistrationView() {
     const max=Math.max(2,Math.min(10,Number(maxMembers)||5));
     setBusy(true);
     try {
-      await addDoc(collection(db,'groupAssignments'),{courseId:selectedCourse.id,courseCode:selectedCourse.code,courseName:selectedCourse.name,title:clean(adminAssignmentTitle),topics,classes,maxMembers:max,isOpen:true,guideText:adminGuideText.trim(),guideImageUrl:adminGuideImage,guideImagePath:adminGuideImagePath,createdBy:user?.uid,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
+      await addDoc(collection(db,'groupAssignments'),{courseId:selectedCourse.id,courseCode:selectedCourse.code,courseName:selectedCourse.name,title:clean(adminAssignmentTitle),topics,classes,maxMembers:max,isOpen:true,guideText:adminGuideText.trim(),guideImageUrl:adminGuideImage,guideImage:adminGuideImage,guideImageURL:adminGuideImage,guideImagePath:adminGuideImagePath,createdBy:user?.uid,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
       setAdminAssignmentTitle('');setAdminTopicRows([{title:'',focus:''}]);setAdminGuideText(DEFAULT_GUIDE_TEXT);setAdminGuideImage('');setAdminGuideImagePath('');setAssignmentTargetClasses(selectedCourse.classes);setNotice('Tugasan dan panduan pembentangan berjaya diterbitkan.');
     } catch(e) { setError(e instanceof Error ? e.message : 'Gagal menyimpan tugasan.'); } finally { setBusy(false); }
   };
@@ -285,7 +285,7 @@ export function TopicRegistrationView() {
     try {
       await updateDoc(doc(db,'groupAssignments',assignment.id),{
         title:clean(editAssignmentTitle), topics, classes:editAssignmentClasses,
-        maxMembers:max, guideText:editAssignmentGuideText.trim(), guideImageUrl:editAssignmentGuideImage || '', guideImagePath:editAssignmentGuideImagePath || '', updatedAt:serverTimestamp()
+        maxMembers:max, guideText:editAssignmentGuideText.trim(), guideImageUrl:editAssignmentGuideImage || '', guideImage:editAssignmentGuideImage || '', guideImageURL:editAssignmentGuideImage || '', guideImagePath:editAssignmentGuideImagePath || '', updatedAt:serverTimestamp()
       });
       setEditingAssignmentId('');
       setNotice('Maklumat tugasan berjaya dikemas kini.');
@@ -300,6 +300,8 @@ export function TopicRegistrationView() {
       await updateDoc(doc(db, 'groupAssignments', assignment.id), {
         guideText: editAssignmentGuideText.trim(),
         guideImageUrl: editAssignmentGuideImage || '',
+        guideImage: editAssignmentGuideImage || '',
+        guideImageURL: editAssignmentGuideImage || '',
         guideImagePath: editAssignmentGuideImagePath || '',
         updatedAt: serverTimestamp()
       });
@@ -487,7 +489,7 @@ export function TopicRegistrationView() {
       {courses.filter(c=>c.active && c.classes.some(cn=>key(cn)===key(className))).length===0 && <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">Belum ada kursus yang ditetapkan untuk kelas {className || 'anda'}. Semak pilihan “Kelas saya” di bahagian bawah menu sebelah kiri. Jika kelas sudah betul, minta admin semak kelas sasaran pada kursus.</p>}
       {courseId && visibleAssignments.length===0 && <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">Belum ada tugasan yang diterbitkan untuk kursus dan kelas ini.</p>}
       {selectedAssignment && <div className="rounded-xl border border-blue-200 bg-blue-50 p-3 flex flex-wrap items-center justify-between gap-3"><div><p className="font-bold text-slate-800">Panduan Penghasilan Slaid</p><p className="text-xs text-slate-600">Rujuk panduan sebelum menyediakan slaid pembentangan.</p></div><button type="button" onClick={()=>setGuideOpen(true)} className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-bold text-white hover:bg-blue-800">Lihat Panduan</button></div>}
-      {guideOpen && selectedAssignment && <div className="fixed inset-0 z-50 bg-slate-950/70 p-3 sm:p-6 flex items-center justify-center" role="dialog" aria-modal="true" aria-label="Panduan Penghasilan Slaid"><div className="w-full max-w-4xl max-h-[92vh] overflow-y-auto rounded-2xl bg-white shadow-2xl"><div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b bg-white p-4"><div><h3 className="font-bold text-slate-900">Panduan Penghasilan Slaid</h3><p className="text-xs text-slate-500">{selectedAssignment.courseCode} · {selectedAssignment.title}</p></div><button type="button" onClick={()=>setGuideOpen(false)} className="rounded-lg border px-3 py-2 text-sm font-semibold">Tutup</button></div><div className="space-y-4 p-4 sm:p-6">{(selectedAssignment.guideImageUrl || selectedAssignment.guideImageData) && <img src={selectedAssignment.guideImageUrl || selectedAssignment.guideImageData} alt="Infografik Panduan Penghasilan Slaid" className="w-full h-auto rounded-lg border"/>}<div className="whitespace-pre-line text-sm leading-relaxed text-slate-800">{selectedAssignment.guideText || DEFAULT_GUIDE_TEXT}</div></div></div></div>}
+      {guideOpen && selectedAssignment && <div className="fixed inset-0 z-50 bg-slate-950/70 p-3 sm:p-6 flex items-center justify-center" role="dialog" aria-modal="true" aria-label="Panduan Penghasilan Slaid"><div className="w-full max-w-4xl max-h-[92vh] overflow-y-auto rounded-2xl bg-white shadow-2xl"><div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b bg-white p-4"><div><h3 className="font-bold text-slate-900">Panduan Penghasilan Slaid</h3><p className="text-xs text-slate-500">{selectedAssignment.courseCode} · {selectedAssignment.title}</p></div><button type="button" onClick={()=>setGuideOpen(false)} className="rounded-lg border px-3 py-2 text-sm font-semibold">Tutup</button></div><div className="space-y-4 p-4 sm:p-6">{(selectedAssignment.guideImageUrl || selectedAssignment.guideImageURL || selectedAssignment.guideImage || selectedAssignment.guideImageData) && <img src={selectedAssignment.guideImageUrl || selectedAssignment.guideImageURL || selectedAssignment.guideImage || selectedAssignment.guideImageData} alt="Infografik Panduan Penghasilan Slaid" className="w-full h-auto rounded-lg border"/>}<div className="whitespace-pre-line text-sm leading-relaxed text-slate-800">{selectedAssignment.guideText || DEFAULT_GUIDE_TEXT}</div></div></div></div>}
       {selectedAssignment && <div className="grid sm:grid-cols-2 gap-3">{topicItems.map(item=>{
         const taken=takenTopics.some(x=>key(x)===key(item.title));
         return <button key={item.title} disabled={taken} onClick={()=>setTopic(item.title)} className={'text-left rounded-lg border p-4 text-sm '+(topic===item.title?'border-[#4C1D95] bg-purple-50':'border-slate-200')+(taken?' opacity-50 cursor-not-allowed':'')}>
