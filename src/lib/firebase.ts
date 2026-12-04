@@ -134,6 +134,17 @@ export async function uploadMediaToStorage(
     const task = uploadBytesResumable(storageRef, file, {
       contentType: file.type || 'application/octet-stream',
     });
+    let settled = false;
+    const finishError = (error: unknown) => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timeoutId);
+      reject(error);
+    };
+    const timeoutId = window.setTimeout(() => {
+      task.cancel();
+      finishError(new Error('Muat naik melebihi 60 saat. Semak sambungan internet dan Firebase Storage Rules.'));
+    }, 60000);
 
     task.on(
       'state_changed',
@@ -142,20 +153,16 @@ export async function uploadMediaToStorage(
           onProgress(Math.round((snapshot.bytesTransferred / snapshot.totalBytes) * 100));
         }
       },
-      (error) => {
-        reject(error);
-      },
+      (error) => finishError(error),
       async () => {
         try {
           const url = await getDownloadURL(task.snapshot.ref);
-          resolve({
-            url,
-            storagePath,
-            fileName: safeName,
-            size: file.size,
-          });
+          if (settled) return;
+          settled = true;
+          window.clearTimeout(timeoutId);
+          resolve({ url, storagePath, fileName: safeName, size: file.size });
         } catch (err) {
-          reject(err);
+          finishError(err);
         }
       }
     );
