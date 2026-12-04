@@ -78,6 +78,11 @@ export function TopicRegistrationView() {
   const [editAssignmentTopics,setEditAssignmentTopics] = useState<{title:string;focus:string}[]>([]);
   const [editAssignmentClasses,setEditAssignmentClasses] = useState<string[]>([]);
   const [editAssignmentMaxMembers,setEditAssignmentMaxMembers] = useState('5');
+  const [editingRegistrationId,setEditingRegistrationId] = useState('');
+  const [editRegistrationTopic,setEditRegistrationTopic] = useState('');
+  const [editRegistrationClass,setEditRegistrationClass] = useState('');
+  const [editRegistrationMembers,setEditRegistrationMembers] = useState<GroupMember[]>([]);
+
 
   useEffect(() => {
     const unsubs = [
@@ -256,6 +261,59 @@ export function TopicRegistrationView() {
     } finally { setBusy(false); }
   };
 
+  const startEditRegistration = (registration: Registration) => {
+    setEditingRegistrationId(registration.id);
+    setEditRegistrationTopic(registration.topic);
+    setEditRegistrationClass(registration.className);
+    setEditRegistrationMembers(registration.memberDetails?.length
+      ? registration.memberDetails.map(member=>({name:member.name,registrationNo:member.registrationNo || ''}))
+      : registration.members.map((name,index)=>({name,registrationNo:index===0?'':''})));
+    setError(''); setNotice('');
+  };
+
+  const saveRegistration = async (registration: Registration) => {
+    setError(''); setNotice('');
+    const members=editRegistrationMembers.map(member=>({name:clean(member.name),registrationNo:clean(member.registrationNo)}));
+    if (!editRegistrationTopic.trim() || !editRegistrationClass.trim() || members.length<2 || members.some(member=>!member.name || !member.registrationNo)) {
+      setError('Lengkapkan tajuk, kelas, serta nama dan nombor pendaftaran setiap ahli.');
+      return;
+    }
+    if (new Set(members.map(member=>key(member.name))).size!==members.length || new Set(members.map(member=>key(member.registrationNo))).size!==members.length) {
+      setError('Nama dan nombor pendaftaran ahli tidak boleh berulang dalam kumpulan yang sama.');
+      return;
+    }
+    setBusy(true);
+    try {
+      await updateDoc(doc(db,'groupRegistrations',registration.id),{
+        topic:clean(editRegistrationTopic),
+        className:clean(editRegistrationClass),
+        leaderName:members[0].name,
+        members:members.map(member=>member.name),
+        memberDetails:members,
+        updatedAt:serverTimestamp()
+      });
+      setEditingRegistrationId('');
+      setNotice('Maklumat pendaftaran kumpulan berjaya dikemaskini.');
+    } catch(e) {
+      setError(e instanceof Error ? e.message : 'Gagal mengemaskini pendaftaran kumpulan. Semak kebenaran Firestore.');
+    } finally { setBusy(false); }
+  };
+
+  const removeRegistration = async (registration: Registration) => {
+    if (!window.confirm(`Padam pendaftaran kumpulan ${registration.topic} bagi kelas ${registration.className}? Tindakan ini akan membuka semula tajuk tersebut untuk dipilih.`)) return;
+    setError(''); setNotice(''); setBusy(true);
+    try {
+      const batch=writeBatch(db);
+      batch.delete(doc(db,'groupRegistrations',registration.id));
+      batch.delete(doc(db,'groupStudentLocks',registration.assignmentId+'__'+registration.leaderUid));
+      await batch.commit();
+      if(editingRegistrationId===registration.id) setEditingRegistrationId('');
+      setNotice('Pendaftaran kumpulan berjaya dipadam. Tajuk kini boleh dipilih semula.');
+    } catch(e) {
+      setError(e instanceof Error ? e.message : 'Gagal memadam pendaftaran kumpulan. Semak kebenaran Firestore.');
+    } finally { setBusy(false); }
+  };
+
   const register = async () => {
     setError('');setNotice('');
     if (!user || !profile || !className || !selectedAssignment || !topic) { setError('Sila lengkapkan pilihan kursus, tugasan dan tajuk. Pastikan kelas telah ditetapkan dalam profil.'); return; }
@@ -378,7 +436,7 @@ export function TopicRegistrationView() {
         <select className="border rounded-lg p-2 text-xs" value={filterClass} onChange={e=>setFilterClass(e.target.value)}><option value="all">Semua kelas</option>{Array.from(new Set(registrations.map(r=>r.className))).sort().map(c=><option key={c} value={c}>{c}</option>)}</select>
       </div>}
       {filteredRows.length===0 ? <p className="text-sm text-slate-500 py-6 text-center">Belum ada pendaftaran direkodkan.</p> :
-        <div className="overflow-x-auto"><table className="w-full text-xs text-left"><thead><tr className="bg-slate-50 text-slate-600"><th className="p-2">Kursus / Tugasan</th><th className="p-2">Kelas</th><th className="p-2">Tajuk</th><th className="p-2">Ketua & Ahli Kumpulan</th><th className="p-2">Tarikh</th></tr></thead><tbody>{filteredRows.map(r=><tr key={r.id} className="border-t align-top"><td className="p-2">{r.courseCode} · {r.courseName}<br/><b>{r.assignmentTitle}</b></td><td className="p-2">{r.className}</td><td className="p-2">{r.topic}</td><td className="p-2">{(r.memberDetails?.length?r.memberDetails:r.members.map(name=>({name,registrationNo:''}))).map((m,i)=><div key={m.name+i}>{i===0?'Ketua: ':'• '}{m.name}{m.registrationNo?` · ${m.registrationNo}`:''}</div>)}</td><td className="p-2 whitespace-nowrap">{dateText(r.createdAt)}</td></tr>)}</tbody></table></div>}
+        <div className="overflow-x-auto"><table className="w-full text-xs text-left"><thead><tr className="bg-slate-50 text-slate-600"><th className="p-2">Kursus / Tugasan</th><th className="p-2">Kelas</th><th className="p-2">Tajuk</th><th className="p-2">Ketua & Ahli Kumpulan</th><th className="p-2">Tarikh</th>{isAdmin&&<th className="p-2">Tindakan</th>}</tr></thead><tbody>{filteredRows.map(r=><React.Fragment key={r.id}><tr className="border-t align-top"><td className="p-2">{r.courseCode} · {r.courseName}<br/><b>{r.assignmentTitle}</b></td><td className="p-2">{r.className}</td><td className="p-2">{r.topic}</td><td className="p-2">{(r.memberDetails?.length?r.memberDetails:r.members.map(name=>({name,registrationNo:''}))).map((m,i)=><div key={m.name+i}>{i===0?'Ketua: ':'• '}{m.name}{m.registrationNo?` · ${m.registrationNo}`:''}</div>)}</td><td className="p-2 whitespace-nowrap">{dateText(r.createdAt)}</td>{isAdmin&&<td className="p-2"><div className="flex flex-wrap gap-1"><button type="button" disabled={busy} onClick={()=>editingRegistrationId===r.id?setEditingRegistrationId(''):startEditRegistration(r)} className="rounded-md border border-purple-200 px-2 py-1 text-purple-800 hover:bg-purple-50 disabled:opacity-50">{editingRegistrationId===r.id?'Tutup':'Edit'}</button><button type="button" disabled={busy} onClick={()=>void removeRegistration(r)} className="rounded-md border border-red-200 px-2 py-1 text-red-700 hover:bg-red-50 disabled:opacity-50">Padam</button></div></td>}</tr>{isAdmin&&editingRegistrationId===r.id&&<tr><td colSpan={6} className="p-3 bg-purple-50"><div className="space-y-3"><p className="font-bold text-purple-900">Kemaskini pendaftaran kumpulan</p><label className="block text-xs font-semibold">Tajuk dipilih</label><input className="w-full border rounded-lg p-2" value={editRegistrationTopic} onChange={e=>setEditRegistrationTopic(e.target.value)}/><label className="block text-xs font-semibold">Kelas</label><input className="w-full border rounded-lg p-2" value={editRegistrationClass} onChange={e=>setEditRegistrationClass(e.target.value)}/><div className="space-y-2"><p className="text-xs font-semibold">Ahli kumpulan</p>{editRegistrationMembers.map((member,index)=><div key={index} className="grid sm:grid-cols-2 gap-2 rounded-lg border bg-white p-2"><input className="border rounded-lg p-2" placeholder="Nama penuh" value={member.name} onChange={e=>setEditRegistrationMembers(rows=>rows.map((item,i)=>i===index?{...item,name:e.target.value}:item))}/><div className="flex gap-2"><input className="min-w-0 flex-1 border rounded-lg p-2" placeholder="No. pendaftaran" value={member.registrationNo} onChange={e=>setEditRegistrationMembers(rows=>rows.map((item,i)=>i===index?{...item,registrationNo:e.target.value}:item))}/><button type="button" onClick={()=>setEditRegistrationMembers(rows=>rows.filter((_,i)=>i!==index))} className="text-xs text-red-700 border border-red-200 rounded-md px-2">Buang</button></div></div>)}<button type="button" onClick={()=>setEditRegistrationMembers(rows=>[...rows,{name:'',registrationNo:''}])} className="text-xs border border-purple-200 text-purple-800 rounded-md px-3 py-2">+ Tambah ahli</button></div><div className="flex gap-2"><button type="button" disabled={busy} onClick={()=>void saveRegistration(r)} className="rounded-lg bg-purple-800 text-white px-4 py-2 text-xs font-bold disabled:opacity-50">{busy?'Menyimpan...':'Simpan perubahan'}</button><button type="button" onClick={()=>setEditingRegistrationId('')} className="rounded-lg border px-4 py-2 text-xs">Batal</button></div></div></td></tr>}</React.Fragment>)}</tbody></table></div>}
     </section>
   </div>;
 }
