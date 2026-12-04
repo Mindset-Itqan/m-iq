@@ -268,7 +268,10 @@ export function TopicRegistrationView() {
     if (new Set(uniqueNos).size !== uniqueNos.length) { setError('Nombor pendaftaran ahli kumpulan tidak boleh berulang.');return; }
     if (allMembers.length > selectedAssignment.maxMembers) { setError('Bilangan ahli melebihi had maksimum kumpulan.');return; }
     if (allMembers.length < 2) { setError('Masukkan sekurang-kurangnya seorang ahli selain ketua kumpulan.');return; }
-    const regId = [assignmentId,className,topic].map(s=>encodeURIComponent(s)).join('__').slice(0,480);
+    const regKey = [assignmentId,className,topic].join('|');
+    let regHash = 2166136261;
+    for (let i = 0; i < regKey.length; i++) { regHash ^= regKey.charCodeAt(i); regHash = Math.imul(regHash, 16777619); }
+    const regId = 'reg_' + (regHash >>> 0).toString(36);
     setBusy(true);
     try {
       await runTransaction(db,async tx=>{
