@@ -530,7 +530,7 @@ export function AppointmentsView({
 
           <button
             type="button"
-            onClick={() => setActiveTab('submission')
+            onClick={() => setActiveTab('submission')}
             className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap ${activeTab === 'submission' ? 'bg-[#4C1D95] text-white' : 'bg-white border border-slate-200 text-[#0F172A] hover:border-[#4C1D95]/40'}`}
           >
             <Upload className="w-4 h-4" />
