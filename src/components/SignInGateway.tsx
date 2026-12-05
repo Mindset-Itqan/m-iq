@@ -157,7 +157,7 @@ export function SignInGateway() {
 
         {/* Capabilities Strip */}
         <section id="instrumen" className="max-w-7xl mx-auto px-6 lg:px-12 py-14">
-          <div className="grid md:grid-cols-3 gap-6">
+          <div className="grid md:grid-cols-2 gap-6">
             <div className="p-6 rounded-xl bg-white border border-slate-200">
               <Compass className="w-5 h-5 text-[#4C1D95] mb-3" />
               <h3 className="text-base font-semibold text-[#0F172A] mb-2">
@@ -174,15 +174,6 @@ export function SignInGateway() {
               </h3>
               <p className="text-sm text-slate-600 text-justify leading-relaxed">
                 Lengkapkan senarai semak penilaian kendiri dan tulis jurnal refleksi peribadi yang disimpan secara selamat di awan.
-              </p>
-            </div>
-            <div className="p-6 rounded-xl bg-white border border-slate-200">
-              <ShieldCheck className="w-5 h-5 text-[#0F172A] mb-3" />
-              <h3 className="text-base font-semibold text-[#0F172A] mb-2">
-                Pengurusan Kandungan Pentadbir
-              </h3>
-              <p className="text-sm text-slate-600 text-justify leading-relaxed">
-                Panel pentadbir dilindungi kawalan akses berasaskan peranan untuk menyunting teks, fon, warna, jajaran, memuat naik media serta menerbitkan kandungan.
               </p>
             </div>
           </div>
