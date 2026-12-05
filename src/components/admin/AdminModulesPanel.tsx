@@ -507,7 +507,7 @@ export function AdminModulesPanel({
               Susunan &amp; Senarai Modul ({modules.length})
             </h2>
             <p className="text-xs text-slate-500">
-              Susun semula, gandakan, sunting atau terbit/nyahterbit modul utama M-IQ.
+              Gunakan tindakan di sebelah setiap modul untuk kemaskini, tutup/paparkan kepada pelajar, gandakan atau padam. Perubahan disimpan terus.
             </p>
           </div>
 
@@ -572,24 +572,26 @@ export function AdminModulesPanel({
                     onClick={() => handleToggleStatus(mod)}
                     className="px-2.5 py-2 rounded-lg border border-slate-200 text-xs font-medium text-[#0F172A] hover:bg-white whitespace-nowrap"
                   >
-                    {mod.status === 'published' ? 'Nyahterbit' : 'Terbitkan'}
+                    {mod.status === 'published' ? 'Tutup paparan' : 'Papar kepada pelajar'}
                   </button>
                   <button
                     type="button"
                     onClick={() => handleDuplicateModule(mod)}
                     title="Gandakan modul"
                     aria-label="Gandakan modul"
-                    className="p-2 rounded-lg border border-slate-200 text-slate-600 hover:text-[#4C1D95] hover:bg-white"
+                    className="inline-flex items-center gap-1 px-2.5 py-2 rounded-lg border border-slate-200 text-xs text-slate-600 hover:text-[#4C1D95] hover:bg-white"
                   >
                     <Copy className="w-3.5 h-3.5" />
+                    <span>Salin</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => startEdit(mod)}
-                    aria-label="Sunting modul"
-                    className="p-2 rounded-lg border border-slate-200 text-slate-600 hover:text-[#4C1D95] hover:bg-white"
+                    aria-label="Kemaskini modul"
+                    className="inline-flex items-center gap-1 px-2.5 py-2 rounded-lg border border-slate-200 text-xs text-slate-600 hover:text-[#4C1D95] hover:bg-white"
                   >
                     <Edit3 className="w-3.5 h-3.5" />
+                    <span>Kemaskini</span>
                   </button>
                   {!mod.isCore &&
                     (confirmDeleteId === mod.id ? (
