@@ -121,6 +121,94 @@ export function validateUploadFile(file: File, kind: 'image' | 'document' | 'any
   return null;
 }
 
+const GOOGLE_DRIVE_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbxqT85_x6Y97DHuJUfIFHSV-7a0fwHh9vUPvHGBT5V8kNOL3o2BYCqIvmSeI3Saw0JRfA/exec';
+const GOOGLE_DRIVE_MAX_FILE_SIZE = 8 * 1024 * 1024;
+
+async function postToGoogleDrive(payload: Record<string, unknown>): Promise<Record<string, unknown>> {
+  const response = await fetch(GOOGLE_DRIVE_WEB_APP_URL, {
+    method: 'POST',
+    redirect: 'follow',
+    // text/plain avoids an OPTIONS preflight; Apps Script reads the JSON body from postData.contents.
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(payload),
+  });
+
+  const responseText = await response.text();
+  let result: Record<string, unknown>;
+  try {
+    result = JSON.parse(responseText) as Record<string, unknown>;
+  } catch {
+    throw new Error('Respons Google Drive tidak dapat dibaca. Semak URL Web App dan tetapan deployment.');
+  }
+
+  if (!response.ok || result.status !== 'success') {
+    throw new Error(String(result.message || 'Operasi Google Drive gagal.'));
+  }
+  return result;
+}
+
+function readFileAsBase64(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = String(reader.result || '');
+      const commaIndex = dataUrl.indexOf(',');
+      if (commaIndex < 0) {
+        reject(new Error('Fail tidak dapat dibaca.'));
+        return;
+      }
+      resolve(dataUrl.slice(commaIndex + 1));
+    };
+    reader.onerror = () => reject(new Error('Gagal membaca fail yang dipilih.'));
+    reader.readAsDataURL(file);
+  });
+}
+
+export async function uploadResourceToGoogleDrive(
+  file: File,
+  onProgress?: (percent: number) => void
+): Promise<UploadResult> {
+  if (file.size > GOOGLE_DRIVE_MAX_FILE_SIZE) {
+    throw new Error('Saiz fail maksimum untuk Google Drive ialah 8 MB.');
+  }
+  const currentUser = auth.currentUser;
+  if (!currentUser) throw new Error('Sesi log masuk tamat. Sila log masuk semula.');
+  if (!file.type) throw new Error('Jenis fail tidak dapat dikenal pasti. Sila pilih PDF, DOC, DOCX, PPT, PPTX, TXT atau imej.');
+
+  onProgress?.(5);
+  const fileData = await readFileAsBase64(file);
+  onProgress?.(20);
+  const idToken = await currentUser.getIdToken();
+  const result = await postToGoogleDrive({
+    action: 'upload',
+    uploadType: 'resources',
+    idToken,
+    fileData,
+    fileName: file.name,
+    mimeType: file.type,
+  });
+  onProgress?.(100);
+
+  const fileId = String(result.fileId || '');
+  const fileUrl = String(result.fileUrl || '');
+  if (!fileId || !fileUrl) throw new Error('Google Drive tidak memulangkan ID atau pautan fail.');
+
+  return {
+    url: fileUrl,
+    storagePath: `drive:${fileId}`,
+    fileName: String(result.fileName || file.name),
+    size: file.size,
+  };
+}
+
+export async function deleteResourceFromGoogleDrive(fileId: string): Promise<void> {
+  const currentUser = auth.currentUser;
+  if (!currentUser) throw new Error('Sesi log masuk tamat. Sila log masuk semula.');
+  if (!fileId) return;
+  const idToken = await currentUser.getIdToken();
+  await postToGoogleDrive({ action: 'delete', idToken, fileId });
+}
+
 export async function uploadMediaToStorage(
   file: File,
   folder: 'topics' | 'resources' | 'covers' | 'itemu',
