@@ -53,6 +53,7 @@ export function AdminResourcesPanel({ modules, resources }: AdminResourcesPanelP
   const [uploadPct, setUploadPct] = useState(0);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
   const resetForm = () => {
     setEditingId(null);
@@ -70,6 +71,7 @@ export function AdminResourcesPanel({ modules, resources }: AdminResourcesPanelP
     setStoragePath('');
     setStatus('published');
     setError(null);
+    setSuccessMessage(null);
   };
 
   const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -110,7 +112,10 @@ export function AdminResourcesPanel({ modules, resources }: AdminResourcesPanelP
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user) return;
+    if (!user) {
+      setError('Sesi log masuk tidak aktif. Sila log masuk semula sebagai pentadbir.');
+      return;
+    }
     const trimmedTitle = title.trim().slice(0, 200);
     const trimmedUrl = url.trim().slice(0, 1000);
     if (!trimmedTitle || !isSafeHttpUrl(trimmedUrl)) {
@@ -147,12 +152,22 @@ export function AdminResourcesPanel({ modules, resources }: AdminResourcesPanelP
         });
       }
       resetForm();
+      setSuccessMessage(editingId ? 'Bahan pembelajaran berjaya dikemaskini.' : 'Bahan pembelajaran berjaya disimpan.');
     } catch (err) {
-      handleFirestoreError(
-        err,
-        editingId ? OperationType.UPDATE : OperationType.CREATE,
-        'resources'
-      );
+      console.error('Gagal menyimpan bahan pembelajaran:', err);
+      const rawMessage = err instanceof Error ? err.message : String(err);
+      let message = rawMessage;
+      try {
+        const parsed = JSON.parse(rawMessage) as { error?: string };
+        if (parsed.error) message = parsed.error;
+      } catch {
+        // Kekalkan mesej asal jika bukan JSON.
+      }
+      if (message.toLowerCase().includes('permission-denied') || message.toLowerCase().includes('missing or insufficient permissions')) {
+        setError('Akses ditolak oleh Firestore. Pastikan puan log masuk menggunakan akaun pentadbir M-IQ yang disahkan.');
+      } else {
+        setError(`Gagal menyimpan bahan: ${message}`);
+      }
     } finally {
       setSaving(false);
     }
@@ -211,8 +226,13 @@ export function AdminResourcesPanel({ modules, resources }: AdminResourcesPanelP
         </div>
 
         {error && (
-          <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-800">
+          <div role="alert" className="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-800">
             {error}
+          </div>
+        )}
+        {successMessage && (
+          <div role="status" className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-800">
+            {successMessage}
           </div>
         )}
 
