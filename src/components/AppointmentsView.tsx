@@ -90,7 +90,7 @@ export function AppointmentsView({
 
   // Students should land on the group topic selection first; feedback and question form remain separate tabs.
   const [activeTab, setActiveTab] = useState<'communication' | 'groups' | 'documents' | 'submission'>('groups');
-  const [communicationTab, setCommunicationTab] = useState<'discussion' | 'feedback' | 'form'>('discussion');
+  const [communicationTab, setCommunicationTab] = useState<'task' | 'general'>('task');
 
   // Section A: Maklumat Pelajar (auto-populated from profile & latest i-TEMU submission)
   const latestProfileMeta = myRecords[0];
@@ -278,16 +278,19 @@ export function AppointmentsView({
       setFormError('Sila lengkapkan nama dan kelas anda.');
       return;
     }
-    if (!['Aduan', 'Soalan umum'].includes(cleanGuidance) || !cleanQuestion) {
-      setFormError('Sila pilih jenis mesej dan tulis aduan atau soalan anda.');
+    const cleanCourseCode = courseCode.trim().slice(0, 40);
+    const cleanCourseName = courseName.trim().slice(0, 160);
+    const cleanAssignmentTitle = assignmentTitle.trim().slice(0, 200);
+    const cleanTypeOther = assignmentType === 'lain_lain' ? assignmentTypeOther.trim().slice(0, 120) : '';
+    const cleanTargetDate = targetSubmissionDate;
+    if (!cleanCourseCode || !cleanCourseName || !cleanAssignmentTitle || !cleanGuidance || !cleanQuestion) {
+      setFormError('Lengkapkan maklumat kursus, tajuk dan jenis tugasan serta soalan yang ingin dirujuk.');
       return;
     }
-    // Kekalkan struktur rekod i-TEMU sedia ada supaya paparan dan panel pentadbir terus serasi.
-    const cleanCourseCode = 'UMUM';
-    const cleanCourseName = 'Pertanyaan Umum';
-    const cleanAssignmentTitle = cleanGuidance;
-    const cleanTypeOther = cleanGuidance;
-    const cleanTargetDate = '';
+    if (assignmentType === 'lain_lain' && !cleanTypeOther) {
+      setFormError('Nyatakan jenis tugasan bagi pilihan Lain-lain.');
+      return;
+    }
 
     setSubmitting(true);
     setFormError(null);
@@ -304,13 +307,13 @@ export function AppointmentsView({
         courseCode: cleanCourseCode,
         courseName: cleanCourseName,
         assignmentTitle: cleanAssignmentTitle,
-        assignmentType: 'lain_lain',
+        assignmentType,
         assignmentTypeOther: cleanTypeOther,
         targetSubmissionDate: cleanTargetDate,
         guidanceArea: cleanGuidance,
         questionOrIssue: cleanQuestion,
         feedbackExplanation: cleanExplanation,
-        attachments: [],
+        attachments,
         lecturerUid: selectedLecturer.uid,
         lecturerName: selectedLecturer.displayName.slice(0, 120),
         status: 'dihantar',
@@ -339,10 +342,18 @@ export function AppointmentsView({
 
       setGuidanceArea('');
       setQuestionOrIssue('');
+      setFeedbackExplanation('');
+      setAttachments([]);
+      setCourseCode('');
+      setCourseName('');
+      setAssignmentTitle('');
+      setAssignmentType('tugasan_individu');
+      setAssignmentTypeOther('');
+      setTargetSubmissionDate('');
       setSubmittedNotice(
-        'Mesej anda berjaya dihantar kepada pentadbir M-IQ. Anda boleh menyemak jawapan pensyarah melalui ruang Komunikasi & Bimbingan Akademik.'
+        'Pertanyaan tugasan berjaya dihantar. Puan boleh menyemak maklum balas pensyarah dalam ruang Perbincangan Tugasan (i-TEMU).'
       );
-      setActiveTab('communication'), setCommunicationTab('feedback');
+      setActiveTab('communication'), setCommunicationTab('task');
     } catch (err) {
       handleFirestoreError(err, OperationType.CREATE, 'itemuRecords');
     } finally {
@@ -496,7 +507,7 @@ export function AppointmentsView({
           <button
             type="button"
             onClick={() => {
-              setActiveTab('communication'), setCommunicationTab('feedback');
+              setActiveTab('communication'), setCommunicationTab('task');
               setStatusFilter('all');
             }}
             className="px-3.5 py-1.5 rounded-lg bg-[#C59B27] text-[#0A1128] text-xs font-bold hover:bg-[#D4AF37] whitespace-nowrap self-start sm:self-auto"
@@ -552,14 +563,11 @@ export function AppointmentsView({
       {activeTab === 'communication' && (
         <div className="flex flex-wrap items-center gap-2 rounded-xl bg-white border border-slate-200 p-3">
           <span className="w-full sm:w-auto text-xs font-semibold text-slate-500 sm:mr-2">Ruang komunikasi:</span>
-          <button type="button" onClick={() => setCommunicationTab('discussion')} className={`px-3.5 py-2 rounded-lg text-xs font-semibold ${communicationTab === 'discussion' ? 'bg-[#4C1D95] text-white' : 'bg-[#F8F9FC] text-slate-700 hover:bg-violet-50'}`}>
-            Perbincangan Akademik
+          <button type="button" onClick={() => { setCommunicationTab('task'); setStatusFilter('all'); }} className={`px-3.5 py-2 rounded-lg text-xs font-semibold ${communicationTab === 'task' ? 'bg-[#4C1D95] text-white' : 'bg-[#F8F9FC] text-slate-700 hover:bg-violet-50'}`}>
+            Perbincangan Tugasan (i-TEMU) ({myRecords.length}){unreadCount > 0 ? ` · ${unreadCount} baharu` : ''}
           </button>
-          <button type="button" onClick={() => { setCommunicationTab('feedback'); setStatusFilter('all'); }} className={`px-3.5 py-2 rounded-lg text-xs font-semibold ${communicationTab === 'feedback' ? 'bg-[#4C1D95] text-white' : 'bg-[#F8F9FC] text-slate-700 hover:bg-violet-50'}`}>
-            Maklum Balas Pensyarah ({myRecords.length}){unreadCount > 0 ? ` · ${unreadCount} baharu` : ''}
-          </button>
-          <button type="button" onClick={() => setCommunicationTab('form')} className={`px-3.5 py-2 rounded-lg text-xs font-semibold ${communicationTab === 'form' ? 'bg-[#4C1D95] text-white' : 'bg-[#F8F9FC] text-slate-700 hover:bg-violet-50'}`}>
-            Borang Pertanyaan i-TEMU
+          <button type="button" onClick={() => setCommunicationTab('general')} className={`px-3.5 py-2 rounded-lg text-xs font-semibold ${communicationTab === 'general' ? 'bg-[#4C1D95] text-white' : 'bg-[#F8F9FC] text-slate-700 hover:bg-violet-50'}`}>
+            Perbincangan Umum
           </button>
         </div>
       )}
@@ -568,13 +576,13 @@ export function AppointmentsView({
       {activeTab === 'groups' && <TopicRegistrationView />}
 
       {activeTab === 'submission' && <FinalAssignmentSubmission />}
-      {activeTab === 'communication' && communicationTab === 'discussion' && <AcademicDiscussion />}
+      {activeTab === 'communication' && communicationTab === 'general' && <AcademicDiscussion />}
 
       {activeTab === 'documents' && (
         <StudentDocumentsPanel resources={resources} className={profile?.className || studentClass} />
       )}
 
-      {activeTab === 'communication' && communicationTab === 'feedback' && (
+      {activeTab === 'communication' && communicationTab === 'task' && (
         <div className="space-y-4">
           {submittedNotice && (
             <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-xs sm:text-sm text-emerald-900">
@@ -637,17 +645,17 @@ export function AppointmentsView({
               </div>
               <p className="text-xs text-slate-500 max-w-md mx-auto leading-relaxed">
                 {myRecords.length === 0
-                  ? 'Kemukakan persoalan tugasan atau muat naik draf tugasan anda melalui Borang Pertanyaan i-TEMU untuk mendapatkan bimbingan pensyarah.'
+                  ? 'Hantar pertanyaan berkaitan kursus dan tugasan melalui ruang Perbincangan Tugasan (i-TEMU) untuk mendapatkan bimbingan pensyarah.'
                   : 'Cuba ubah penapis status atau kata kunci carian di atas.'}
               </p>
               {myRecords.length === 0 && (
                 <button
                   type="button"
-                  onClick={() => { setActiveTab('communication'); setCommunicationTab('form'); }}
+                  onClick={() => { setActiveTab('communication'); setCommunicationTab('task'); }}
                   className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#4C1D95] text-white text-xs font-semibold hover:bg-[#3B0764] whitespace-nowrap"
                 >
                   <Plus className="w-4 h-4" />
-                  <span>Isi Borang Pertanyaan i-TEMU</span>
+                  <span>Hantar Pertanyaan Tugasan</span>
                 </button>
               )}
             </div>
@@ -1023,11 +1031,11 @@ export function AppointmentsView({
       )}
 
       {/* TAB 2: BORANG PERTANYAAN i-TEMU */}
-      {activeTab === 'communication' && communicationTab === 'form' && (
+      {activeTab === 'communication' && communicationTab === 'task' && (
         <form onSubmit={handleSubmit} className="rounded-xl bg-white border border-slate-200 p-6 sm:p-8 space-y-5 max-w-4xl">
           <div className="pb-4 border-b border-slate-200">
-            <h2 className="text-lg font-bold text-[#0F172A] flex items-center gap-2"><MessageSquare className="w-5 h-5 text-[#4C1D95]" /><span>Borang Aduan &amp; Pertanyaan M-IQ</span></h2>
-            <p className="text-sm text-slate-600 mt-1 leading-relaxed">Isi nama dan kelas, pilih jenis mesej, kemudian tulis aduan atau soalan yang ingin dikemukakan kepada pensyarah.</p>
+            <h2 className="text-lg font-bold text-[#0F172A] flex items-center gap-2"><MessageSquare className="w-5 h-5 text-[#4C1D95]" /><span>Perbincangan Tugasan · i-TEMU</span></h2>
+            <p className="text-sm text-slate-600 mt-1 leading-relaxed">Kemukakan soalan atau masalah khusus berkaitan tugasan. Pilih jenis tugasan supaya pensyarah dapat memberikan bimbingan yang tepat.</p>
           </div>
           {formError && <div className="p-3.5 rounded-lg bg-red-50 border border-red-200 text-xs text-red-800">{formError}</div>}
           {submittedNotice && <div className="p-3.5 rounded-lg bg-emerald-50 border border-emerald-200 text-sm text-emerald-800">{submittedNotice}</div>}
@@ -1048,21 +1056,40 @@ export function AppointmentsView({
               </div>
             </div>
           </section>
+          <section className="space-y-4">
+            <div className="text-xs font-bold text-[#4C1D95]">Maklumat Kursus &amp; Tugasan</div>
+            <div className="grid sm:grid-cols-2 gap-4">
+              <div><label className="block text-sm font-semibold text-slate-700 mb-1.5">Kod Kursus *</label><input value={courseCode} onChange={e=>setCourseCode(e.target.value)} required maxLength={40} placeholder="Contoh: MPUxxxx" className="w-full px-3 py-2.5 rounded-lg border border-slate-200 text-sm"/></div>
+              <div><label className="block text-sm font-semibold text-slate-700 mb-1.5">Nama Kursus *</label><input value={courseName} onChange={e=>setCourseName(e.target.value)} required maxLength={160} placeholder="Nama kursus" className="w-full px-3 py-2.5 rounded-lg border border-slate-200 text-sm"/></div>
+            </div>
+            <div className="grid sm:grid-cols-2 gap-4">
+              <div><label className="block text-sm font-semibold text-slate-700 mb-1.5">Tajuk Tugasan *</label><input value={assignmentTitle} onChange={e=>setAssignmentTitle(e.target.value)} required maxLength={200} placeholder="Tajuk tugasan / projek" className="w-full px-3 py-2.5 rounded-lg border border-slate-200 text-sm"/></div>
+              <div><label className="block text-sm font-semibold text-slate-700 mb-1.5">Jenis Tugasan *</label><select value={assignmentType} onChange={e=>setAssignmentType(e.target.value as ITemuAssignmentType)} required className="w-full px-3 py-2.5 rounded-lg border border-slate-200 bg-white text-sm"><option value="tugasan_individu">Tugasan Individu</option><option value="tugasan_berkumpulan">Tugasan Berkumpulan</option><option value="projek">Projek</option><option value="pembentangan">Pembentangan</option><option value="laporan">Laporan</option><option value="kajian_penyelidikan">Kajian atau Penyelidikan</option><option value="lain_lain">Lain-lain</option></select></div>
+            </div>
+            {assignmentType === 'lain_lain' && <div><label className="block text-sm font-semibold text-slate-700 mb-1.5">Nyatakan Jenis Tugasan *</label><input value={assignmentTypeOther} onChange={e=>setAssignmentTypeOther(e.target.value)} required maxLength={120} className="w-full px-3 py-2.5 rounded-lg border border-slate-200 text-sm"/></div>}
+            <div><label className="block text-sm font-semibold text-slate-700 mb-1.5">Tarikh Sasaran Penghantaran</label><input type="date" value={targetSubmissionDate} onChange={e=>setTargetSubmissionDate(e.target.value)} className="w-full sm:w-1/2 px-3 py-2.5 rounded-lg border border-slate-200 text-sm"/></div>
+          </section>
           <section className="space-y-3">
             <div>
-              <label className="block text-sm font-semibold text-slate-700 mb-1.5">Jenis Mesej *</label>
+              <label className="block text-sm font-semibold text-slate-700 mb-1.5">Bahagian Tugasan Yang Dirujuk *</label>
               <select value={guidanceArea} onChange={(e) => setGuidanceArea(e.target.value)} required className="w-full px-3 py-2.5 rounded-lg border border-slate-200 bg-white text-sm text-[#0F172A] focus:outline-none focus:border-[#4C1D95]">
-                <option value="">-- Pilih jenis mesej --</option>
-                <option value="Aduan">Aduan</option>
-                <option value="Soalan umum">Soalan umum</option>
+                <option value="">-- Pilih bahagian tugasan --</option>
+                <option value="Arahan / kehendak tugasan">Arahan / kehendak tugasan</option>
+                <option value="Kandungan / isi tugasan">Kandungan / isi tugasan</option>
+                <option value="Kaedah pelaksanaan">Kaedah pelaksanaan</option>
+                <option value="Format / penulisan">Format / penulisan</option>
+                <option value="Rujukan / sumber">Rujukan / sumber</option>
+                <option value="Pembentangan">Pembentangan</option>
+                <option value="Lain-lain">Lain-lain</option>
               </select>
             </div>
             <div>
-              <label className="block text-sm font-semibold text-slate-700 mb-1.5">Aduan atau soalan anda *</label>
-              <textarea value={questionOrIssue} onChange={(e) => setQuestionOrIssue(e.target.value)} rows={6} maxLength={3000} required placeholder="Tulis aduan, pertanyaan atau perkara yang ingin disampaikan kepada pensyarah..." className="w-full px-3 py-3 rounded-lg border border-slate-200 text-sm text-[#0F172A] focus:outline-none focus:border-[#4C1D95] resize-y" />
+              <label className="block text-sm font-semibold text-slate-700 mb-1.5">Soalan / Masalah Berkaitan Tugasan *</label>
+              <textarea value={questionOrIssue} onChange={(e) => setQuestionOrIssue(e.target.value)} rows={6} maxLength={3000} required placeholder="Nyatakan soalan atau masalah khusus yang dihadapi semasa melaksanakan tugasan..." className="w-full px-3 py-3 rounded-lg border border-slate-200 text-sm text-[#0F172A] focus:outline-none focus:border-[#4C1D95] resize-y" />
               <p className="text-xs text-slate-500 text-right">{questionOrIssue.length}/3000 aksara</p>
             </div>
           </section>
+          <section className="space-y-2"><label className="block text-sm font-semibold text-slate-700">Lampiran (pilihan)</label><input type="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,image/*" onChange={handleAttachmentSelect} disabled={uploadingFile || attachments.length>=5} className="block w-full text-sm"/>{uploadingFile && <p className="text-xs text-slate-500">Memuat naik lampiran... {uploadProgress}%</p>}{attachments.map((att,index)=><div key={att.storagePath||att.url} className="flex items-center justify-between rounded-lg bg-slate-50 border p-2 text-xs"><span>{att.name}</span><button type="button" onClick={()=>void handleRemoveAttachment(index)} className="text-red-600">Buang</button></div>)}<p className="text-xs text-slate-500">Maksimum 5 lampiran. Sertakan draf atau bahan berkaitan jika perlu.</p></section>
           <div className="pt-4 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3">
             <span className="text-xs text-slate-500">Maklumat dihantar terus kepada pentadbir M-IQ untuk tindakan lanjut.</span>
             <button type="submit" disabled={submitting} className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-lg bg-[#4C1D95] text-white text-sm font-bold hover:bg-[#3B0764] transition-colors disabled:opacity-60 whitespace-nowrap">
