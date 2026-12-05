@@ -349,7 +349,7 @@ export function buildITemuPdfDocument(
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(8.2);
     doc.setTextColor(76, 29, 149);
-    doc.text('i-TEMU M-IQ  |  REKOD MAKLUM BALAS AKADEMIK', marginX, 11);
+    doc.text('i-TEMU M-IQ  |  REKOD PERBINCANGAN TUGASAN & MAKLUM BALAS AKADEMIK', marginX, 11);
 
     doc.setFont('helvetica', 'normal');
     doc.setTextColor(100, 116, 139);
@@ -647,7 +647,7 @@ export function buildITemuPdfDocument(
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(14.5);
     doc.setTextColor(255, 255, 255);
-    doc.text('REKOD MAKLUM BALAS AKADEMIK', marginX + 9, cursorY + 15);
+    doc.text('REKOD PERBINCANGAN TUGASAN & MAKLUM BALAS AKADEMIK', marginX + 9, cursorY + 15);
 
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(8.4);
@@ -806,7 +806,7 @@ export function buildITemuPdfDocument(
     doc.setFontSize(7.6);
     doc.setTextColor(100, 116, 139);
     doc.text(
-      `i-TEMU M-IQ  |  REKOD MAKLUM BALAS AKADEMIK  |  Dijana pada ${normalizePdfText(
+      `i-TEMU M-IQ  |  REKOD PERBINCANGAN TUGASAN & MAKLUM BALAS AKADEMIK  |  Dijana pada ${normalizePdfText(
         generatedDate
       )}`,
       marginX,
@@ -836,21 +836,21 @@ export function buildITemuPdfDocument(
     doc.text('I-TEMU', pageWidth - marginX - 11.5, pageHeight - 10.1, { align: 'center' });
   }
 
-  let filename = 'i-temu-rekod-maklum-balas.pdf';
+  let filename = 'i-temu-rekod-perbincangan-tugasan.pdf';
   if (records.length === 1) {
     const slug = `${records[0].courseCode}-${records[0].assignmentTitle}`
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-+|-+$/g, '')
       .slice(0, 48);
-    filename = `i-temu-${slug || 'maklum-balas'}.pdf`;
+    filename = `i-temu-${slug || 'rekod-tugasan'}.pdf`;
   } else {
     const stuSlug = (records[0]?.studentName || fallbackStudentName)
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-+|-+$/g, '')
       .slice(0, 32);
-    filename = `i-temu-semua-rekod-${stuSlug || 'pelajar'}.pdf`;
+    filename = `i-temu-semua-rekod-tugasan-${stuSlug || 'pelajar'}.pdf`;
   }
 
   return { doc, filename };
