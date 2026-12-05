@@ -1112,21 +1112,51 @@ export function AppointmentsView({
 
 function StudentDocumentsPanel({ resources, className }: { resources: LearningResource[]; className: string }) {
   const [expandedId, setExpandedId] = useState<string | null>(null);
-  const [course, setCourse] = useState('all');
   const [category, setCategory] = useState('all');
-  const available = resources.filter((r) =>
-    r.status === 'published' &&
-    (!r.targetClasses?.length || r.targetClasses.includes(className))
-  );
-  const courses = Array.from(new Map(available.map((r) => [r.courseCode || r.courseName || r.id, {
-    code: r.courseCode || '',
-    name: r.courseName || '',
-    key: r.courseCode || r.courseName || r.id,
-  }])).values());
-  const shown = available.filter((r) =>
-    (course === 'all' || (r.courseCode || r.courseName || r.id) === course) &&
-    (category === 'all' || r.category === category)
-  );
+  const [assignedCourses, setAssignedCourses] = useState<{ code: string; name: string; classes: string[] }[]>([]);
+  const [coursesLoading, setCoursesLoading] = useState(true);
+  const [coursesError, setCoursesError] = useState(false);
+  const normalize = (value: string) => value.trim().replace(/\\s+/g, ' ').toLocaleLowerCase('ms');
+
+  // The i-TEMU course registry is the authoritative class-to-course assignment.
+  useEffect(() => {
+    setCoursesLoading(true);
+    setCoursesError(false);
+    return onSnapshot(
+      collection(db, 'groupCourses'),
+      (snapshot) => {
+        setAssignedCourses(snapshot.docs.map((item) => {
+          const data = item.data();
+          return {
+            code: String(data.code || ''),
+            name: String(data.name || ''),
+            classes: Array.isArray(data.classes) ? data.classes.filter((value): value is string => typeof value === 'string') : [],
+            active: data.active === true,
+          };
+        }).filter((item) => item.active));
+        setCoursesLoading(false);
+      },
+      (error) => {
+        console.error('Gagal membaca pendaftaran kursus:', error);
+        setCoursesError(true);
+        setCoursesLoading(false);
+      }
+    );
+  }, []);
+
+  const studentClassKey = normalize(className);
+  const myCourses = studentClassKey
+    ? assignedCourses.filter((item) => item.classes.some((value) => normalize(value) === studentClassKey))
+    : [];
+  const available = resources.filter((resource) => {
+    if (resource.status !== 'published' || !studentClassKey) return false;
+    if (resource.targetClasses?.length && !resource.targetClasses.some((value) => normalize(value) === studentClassKey)) return false;
+    return myCourses.some((course) =>
+      (resource.courseCode && normalize(resource.courseCode) === normalize(course.code)) ||
+      (!resource.courseCode && resource.courseName && normalize(resource.courseName) === normalize(course.name))
+    );
+  });
+  const shown = available.filter((resource) => category === 'all' || resource.category === category);
   const labels: Record<string,string> = {
     course_outline: 'Course Outline', nota: 'Nota Kuliah', rujukan: 'Bahan Rujukan',
     tugasan: 'Arahan Tugasan', lain: 'Lain-lain',
@@ -1137,17 +1167,21 @@ function StudentDocumentsPanel({ resources, className }: { resources: LearningRe
         <h2 className="text-lg font-bold text-[#0F172A]">Pusat Dokumen Pembelajaran</h2>
         <p className="text-sm text-slate-600 mt-1">Bahan pembelajaran yang diterbitkan oleh pensyarah untuk kelas anda: <b>{className || 'Kelas belum ditetapkan'}</b>.</p>
       </div>
-      <div className="grid sm:grid-cols-2 gap-3">
-        <select value={course} onChange={(e)=>setCourse(e.target.value)} className="w-full border border-slate-200 rounded-lg p-2.5 text-sm bg-white">
-          <option value="all">Semua kursus</option>
-          {courses.map((c)=><option key={c.key} value={c.key}>{c.code} {c.name}</option>)}
-        </select>
+      <div className="space-y-2">
+        <p className="text-xs text-slate-600">
+          Kursus ditentukan secara automatik daripada kelas berdaftar:
+          <strong className="ml-1">{myCourses.length ? myCourses.map((item) => item.code || item.name).join(', ') : 'Tiada kursus dipadankan'}</strong>
+        </p>
         <select value={category} onChange={(e)=>setCategory(e.target.value)} className="w-full border border-slate-200 rounded-lg p-2.5 text-sm bg-white">
           <option value="all">Semua kategori</option>
           {Object.entries(labels).map(([k,v])=><option key={k} value={k}>{v}</option>)}
         </select>
       </div>
-      {shown.length === 0 ? (
+      {coursesLoading ? (
+        <div className="py-10 text-center text-sm text-slate-500">Sedang memadankan kursus dan kelas...</div>
+      ) : coursesError ? (
+        <div className="py-10 text-center text-sm text-red-700">Maklumat kursus tidak dapat dimuatkan. Sila cuba semula.</div>
+      ) : shown.length === 0 ? (
         <div className="py-10 text-center text-sm text-slate-500"><BookOpen className="w-9 h-9 mx-auto mb-2 text-slate-300"/>Belum ada dokumen diterbitkan untuk kursus atau kelas anda.</div>
       ) : (
         <div className="divide-y divide-slate-100">
