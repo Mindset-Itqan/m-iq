@@ -640,7 +640,7 @@ export function AppointmentsView({
               <MessageSquare className="w-9 h-9 text-slate-300 mx-auto" />
               <div className="text-base font-bold text-[#0F172A]">
                 {myRecords.length === 0
-                  ? 'Belum Ada Permohonan Maklum Balas i-TEMU'
+                  ? 'Belum Ada Rekod Perbincangan Tugasan'
                   : 'Tiada Rekod Sepadan Dengan Carian Anda'}
               </div>
               <p className="text-xs text-slate-500 max-w-md mx-auto leading-relaxed">
@@ -1030,7 +1030,7 @@ export function AppointmentsView({
         </div>
       )}
 
-      {/* TAB 2: BORANG PERTANYAAN i-TEMU */}
+      {/* BORANG PERBINCANGAN TUGASAN i-TEMU */}
       {activeTab === 'communication' && communicationTab === 'task' && (
         <form onSubmit={handleSubmit} className="rounded-xl bg-white border border-slate-200 p-6 sm:p-8 space-y-5 max-w-4xl">
           <div className="pb-4 border-b border-slate-200">
@@ -1091,9 +1091,9 @@ export function AppointmentsView({
           </section>
           <section className="space-y-2"><label className="block text-sm font-semibold text-slate-700">Lampiran (pilihan)</label><input type="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,image/*" onChange={handleAttachmentSelect} disabled={uploadingFile || attachments.length>=5} className="block w-full text-sm"/>{uploadingFile && <p className="text-xs text-slate-500">Memuat naik lampiran... {uploadProgress}%</p>}{attachments.map((att,index)=><div key={att.storagePath||att.url} className="flex items-center justify-between rounded-lg bg-slate-50 border p-2 text-xs"><span>{att.name}</span><button type="button" onClick={()=>void handleRemoveAttachment(index)} className="text-red-600">Buang</button></div>)}<p className="text-xs text-slate-500">Maksimum 5 lampiran. Sertakan draf atau bahan berkaitan jika perlu.</p></section>
           <div className="pt-4 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3">
-            <span className="text-xs text-slate-500">Maklumat dihantar terus kepada pentadbir M-IQ untuk tindakan lanjut.</span>
+            <span className="text-xs text-slate-500">Rekod pertanyaan dihantar kepada pensyarah rujukan dan boleh dimuat turun sebagai PDF selepas dihantar.</span>
             <button type="submit" disabled={submitting} className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-lg bg-[#4C1D95] text-white text-sm font-bold hover:bg-[#3B0764] transition-colors disabled:opacity-60 whitespace-nowrap">
-              <Send className="w-4 h-4" /><span>{submitting ? 'Sedang menghantar...' : 'Hantar mesej'}</span>
+              <Send className="w-4 h-4" /><span>{submitting ? 'Sedang menghantar...' : 'Hantar Pertanyaan Tugasan'}</span>
             </button>
           </div>
         </form>
