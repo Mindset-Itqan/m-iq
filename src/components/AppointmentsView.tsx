@@ -63,6 +63,7 @@ import {
 import { ITemuPdfPreviewModal } from './itemu/ITemuPdfPreviewModal';
 import { TopicRegistrationView } from './itemu/TopicRegistrationView';
 import { FinalAssignmentSubmission } from './itemu/FinalAssignmentSubmission';
+import { AcademicDiscussion } from './itemu/AcademicDiscussion';
 
 interface AppointmentsViewProps {
   records: ITemuRecord[];
@@ -88,7 +89,7 @@ export function AppointmentsView({
   );
 
   // Students should land on the group topic selection first; feedback and question form remain separate tabs.
-  const [activeTab, setActiveTab] = useState<'feedback' | 'form' | 'groups' | 'documents' | 'submission'>('groups');
+  const [activeTab, setActiveTab] = useState<'feedback' | 'form' | 'groups' | 'documents' | 'submission' | 'discussion'>('groups');
 
   // Section A: Maklumat Pelajar (auto-populated from profile & latest i-TEMU submission)
   const latestProfileMeta = myRecords[0];
@@ -518,6 +519,15 @@ export function AppointmentsView({
 
           <button
             type="button"
+            onClick={() => setActiveTab('discussion')}
+            className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap ${activeTab === 'discussion' ? 'bg-[#4C1D95] text-white' : 'bg-white border border-slate-200 text-[#0F172A] hover:border-[#4C1D95]/40'}`}
+          >
+            <MessageSquare className="w-4 h-4" />
+            <span>Perbincangan Akademik</span>
+          </button>
+
+          <button
+            type="button"
             onClick={() => setActiveTab('submission')}
             className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap ${activeTab === 'submission' ? 'bg-[#4C1D95] text-white' : 'bg-white border border-slate-200 text-[#0F172A] hover:border-[#4C1D95]/40'}`}
           >
@@ -578,6 +588,7 @@ export function AppointmentsView({
       {activeTab === 'groups' && <TopicRegistrationView />}
 
       {activeTab === 'submission' && <FinalAssignmentSubmission />}
+      {activeTab === 'discussion' && <AcademicDiscussion />}
 
       {activeTab === 'documents' && (
         <StudentDocumentsPanel resources={resources} className={profile?.className || studentClass} />
