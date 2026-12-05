@@ -186,6 +186,8 @@ export function AdminResourcesPanel({ modules, resources }: AdminResourcesPanelP
   };
 
   const handleDelete = async (res: LearningResource) => {
+    const confirmed = window.confirm(`Padam bahan "${res.title}"? Tindakan ini tidak boleh dibatalkan.`);
+    if (!confirmed) return;
     try {
       if (res.storagePath?.startsWith('drive:')) {
         const fileId = res.storagePath.slice('drive:'.length);
@@ -199,8 +201,12 @@ export function AdminResourcesPanel({ modules, resources }: AdminResourcesPanelP
         }
       }
       await deleteDoc(doc(db, 'resources', res.id));
+      if (editingId === res.id) resetForm();
+      setSuccessMessage('Bahan pembelajaran berjaya dipadam.');
+      setError(null);
     } catch (err) {
-      handleFirestoreError(err, OperationType.DELETE, `resources/${res.id}`);
+      console.error('Gagal memadam bahan pembelajaran:', err);
+      setError('Gagal memadam bahan. Sila semak kebenaran pentadbir Firestore.');
     }
   };
 
@@ -362,14 +368,39 @@ export function AdminResourcesPanel({ modules, resources }: AdminResourcesPanelP
           </select>
         </div>
 
-        <button
-          type="submit"
-          disabled={saving || uploading}
-          className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#4C1D95] text-white text-sm font-semibold hover:bg-[#3B0764] transition-colors disabled:opacity-60"
-        >
-          <Plus className="w-4 h-4" />
-          <span>{saving ? 'Menyimpan...' : editingId ? 'Kemaskini Bahan' : 'Simpan Bahan'}</span>
-        </button>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <button
+            type="button"
+            onClick={resetForm}
+            disabled={saving || uploading}
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg border border-slate-300 bg-white text-slate-700 text-sm font-semibold hover:bg-slate-50 disabled:opacity-60"
+          >
+            <Plus className="w-4 h-4" />
+            Tambah Baharu
+          </button>
+          <button
+            type="submit"
+            disabled={saving || uploading}
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#4C1D95] text-white text-sm font-semibold hover:bg-[#3B0764] transition-colors disabled:opacity-60"
+          >
+            <Edit3 className="w-4 h-4" />
+            <span>{saving ? 'Menyimpan...' : editingId ? 'Kemaskini' : 'Simpan Bahan'}</span>
+          </button>
+          {editingId && (
+            <button
+              type="button"
+              onClick={() => {
+                const selectedResource = resources.find((resource) => resource.id === editingId);
+                if (selectedResource) void handleDelete(selectedResource);
+              }}
+              disabled={saving || uploading}
+              className="sm:col-span-2 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg border border-red-200 bg-red-50 text-red-700 text-sm font-semibold hover:bg-red-100 disabled:opacity-60"
+            >
+              <Trash2 className="w-4 h-4" />
+              Padam Bahan Ini
+            </button>
+          )}
+        </div>
       </form>
 
       <div className="lg:col-span-7 rounded-xl bg-white border border-slate-200 overflow-hidden">
