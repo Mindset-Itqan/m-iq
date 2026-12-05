@@ -89,7 +89,8 @@ export function AppointmentsView({
   );
 
   // Students should land on the group topic selection first; feedback and question form remain separate tabs.
-  const [activeTab, setActiveTab] = useState<'feedback' | 'form' | 'groups' | 'documents' | 'submission' | 'discussion'>('groups');
+  const [activeTab, setActiveTab] = useState<'communication' | 'groups' | 'documents' | 'submission'>('groups');
+  const [communicationTab, setCommunicationTab] = useState<'discussion' | 'feedback' | 'form'>('discussion');
 
   // Section A: Maklumat Pelajar (auto-populated from profile & latest i-TEMU submission)
   const latestProfileMeta = myRecords[0];
@@ -339,9 +340,9 @@ export function AppointmentsView({
       setGuidanceArea('');
       setQuestionOrIssue('');
       setSubmittedNotice(
-        'Mesej anda berjaya dihantar kepada pentadbir M-IQ. Anda boleh menyemak maklum balas melalui tab Maklum Balas Pensyarah.'
+        'Mesej anda berjaya dihantar kepada pentadbir M-IQ. Anda boleh menyemak jawapan pensyarah melalui ruang Komunikasi & Bimbingan Akademik.'
       );
-      setActiveTab('feedback');
+      setActiveTab('communication'), setCommunicationTab('feedback');
     } catch (err) {
       handleFirestoreError(err, OperationType.CREATE, 'itemuRecords');
     } finally {
@@ -421,7 +422,7 @@ export function AppointmentsView({
             <span>Komunikasi &amp; Maklum Balas Akademik · i-TEMU M-IQ</span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-bold text-[#0F172A] tracking-tight">
-            i-TEMU · Maklum Balas Pensyarah
+            i-TEMU · Komunikasi &amp; Bimbingan Akademik
           </h1>
           <p className="text-sm text-slate-600 text-justify leading-relaxed">
             Platform komunikasi dan maklum balas akademik antara pelajar dengan pensyarah (Admin M-IQ). Kemukakan persoalan tugasan, rujuk bahagian tugasan yang memerlukan bimbingan, muat naik dokumen atau imej berkaitan, serta terima maklum balas terperinci pensyarah lengkap bersama pratonton dan muat turun PDF rasmi.
@@ -495,7 +496,7 @@ export function AppointmentsView({
           <button
             type="button"
             onClick={() => {
-              setActiveTab('feedback');
+              setActiveTab('communication'), setCommunicationTab('feedback');
               setStatusFilter('all');
             }}
             className="px-3.5 py-1.5 rounded-lg bg-[#C59B27] text-[#0A1128] text-xs font-bold hover:bg-[#D4AF37] whitespace-nowrap self-start sm:self-auto"
@@ -519,45 +520,21 @@ export function AppointmentsView({
 
           <button
             type="button"
-            onClick={() => setActiveTab('discussion')}
-            className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap ${activeTab === 'discussion' ? 'bg-[#4C1D95] text-white' : 'bg-white border border-slate-200 text-[#0F172A] hover:border-[#4C1D95]/40'}`}
+            onClick={() => setActiveTab('communication')}
+            className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap ${activeTab === 'communication' ? 'bg-[#4C1D95] text-white' : 'bg-white border border-slate-200 text-[#0F172A] hover:border-[#4C1D95]/40'}`}
           >
             <MessageSquare className="w-4 h-4" />
-            <span>Perbincangan Akademik</span>
+            <span>Komunikasi &amp; Bimbingan Akademik</span>
+            {unreadCount > 0 && <span className="px-1.5 py-0.5 rounded bg-[#C59B27] text-[#0A1128] text-[10px] font-bold">{unreadCount} Baharu</span>}
           </button>
 
           <button
             type="button"
-            onClick={() => setActiveTab('submission')}
+            onClick={() => setActiveTab('submission')
             className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap ${activeTab === 'submission' ? 'bg-[#4C1D95] text-white' : 'bg-white border border-slate-200 text-[#0F172A] hover:border-[#4C1D95]/40'}`}
           >
             <Upload className="w-4 h-4" />
             <span>Penghantaran Tugasan</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab('feedback')}
-            className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap ${
-              activeTab === 'feedback'
-                ? 'bg-[#4C1D95] text-white'
-                : 'bg-white border border-slate-200 text-[#0F172A] hover:border-[#4C1D95]/40'
-            }`}
-          >
-            <MessageSquare className="w-4 h-4" />
-            <span>Maklum Balas Pensyarah</span>
-            <span
-              className={`font-mono text-xs tabular-nums ${
-                activeTab === 'feedback' ? 'text-[#F5E6B8]' : 'text-[#4C1D95]'
-              }`}
-            >
-              ({myRecords.length})
-            </span>
-            {unreadCount > 0 && (
-              <span className="px-1.5 py-0.5 rounded bg-[#C59B27] text-[#0A1128] text-[10px] font-bold tabular-nums">
-                {unreadCount} Baharu
-              </span>
-            )}
           </button>
 
           <button
@@ -569,32 +546,35 @@ export function AppointmentsView({
             <span>Pusat Dokumen Pembelajaran</span>
           </button>
 
-          <button
-            type="button"
-            onClick={() => setActiveTab('form')}
-            className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap ${
-              activeTab === 'form'
-                ? 'bg-[#4C1D95] text-white'
-                : 'bg-white border border-slate-200 text-[#0F172A] hover:border-[#4C1D95]/40'
-            }`}
-          >
-            <Plus className="w-4 h-4" />
-            <span>Borang Pertanyaan i-TEMU</span>
-          </button>
         </div>
       </div>
+
+      {activeTab === 'communication' && (
+        <div className="flex flex-wrap items-center gap-2 rounded-xl bg-white border border-slate-200 p-3">
+          <span className="w-full sm:w-auto text-xs font-semibold text-slate-500 sm:mr-2">Ruang komunikasi:</span>
+          <button type="button" onClick={() => setCommunicationTab('discussion')} className={`px-3.5 py-2 rounded-lg text-xs font-semibold ${communicationTab === 'discussion' ? 'bg-[#4C1D95] text-white' : 'bg-[#F8F9FC] text-slate-700 hover:bg-violet-50'}`}>
+            Perbincangan Akademik
+          </button>
+          <button type="button" onClick={() => { setCommunicationTab('feedback'); setStatusFilter('all'); }} className={`px-3.5 py-2 rounded-lg text-xs font-semibold ${communicationTab === 'feedback' ? 'bg-[#4C1D95] text-white' : 'bg-[#F8F9FC] text-slate-700 hover:bg-violet-50'}`}>
+            Maklum Balas Pensyarah ({myRecords.length}){unreadCount > 0 ? ` · ${unreadCount} baharu` : ''}
+          </button>
+          <button type="button" onClick={() => setCommunicationTab('form')} className={`px-3.5 py-2 rounded-lg text-xs font-semibold ${communicationTab === 'form' ? 'bg-[#4C1D95] text-white' : 'bg-[#F8F9FC] text-slate-700 hover:bg-violet-50'}`}>
+            Borang Pertanyaan i-TEMU
+          </button>
+        </div>
+      )}
 
       {/* TAB 1: MAKLUM BALAS PENSYARAH */}
       {activeTab === 'groups' && <TopicRegistrationView />}
 
       {activeTab === 'submission' && <FinalAssignmentSubmission />}
-      {activeTab === 'discussion' && <AcademicDiscussion />}
+      {activeTab === 'communication' && communicationTab === 'discussion' && <AcademicDiscussion />}
 
       {activeTab === 'documents' && (
         <StudentDocumentsPanel resources={resources} className={profile?.className || studentClass} />
       )}
 
-      {activeTab === 'feedback' && (
+      {activeTab === 'communication' && communicationTab === 'feedback' && (
         <div className="space-y-4">
           {submittedNotice && (
             <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-xs sm:text-sm text-emerald-900">
@@ -663,7 +643,7 @@ export function AppointmentsView({
               {myRecords.length === 0 && (
                 <button
                   type="button"
-                  onClick={() => setActiveTab('form')}
+                  onClick={() => setActiveTab('communication'), setCommunicationTab('form')}
                   className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#4C1D95] text-white text-xs font-semibold hover:bg-[#3B0764] whitespace-nowrap"
                 >
                   <Plus className="w-4 h-4" />
@@ -1043,7 +1023,7 @@ export function AppointmentsView({
       )}
 
       {/* TAB 2: BORANG PERTANYAAN i-TEMU */}
-      {activeTab === 'form' && (
+      {activeTab === 'communication' && communicationTab === 'form' && (
         <form onSubmit={handleSubmit} className="rounded-xl bg-white border border-slate-200 p-6 sm:p-8 space-y-5 max-w-4xl">
           <div className="pb-4 border-b border-slate-200">
             <h2 className="text-lg font-bold text-[#0F172A] flex items-center gap-2"><MessageSquare className="w-5 h-5 text-[#4C1D95]" /><span>Borang Aduan &amp; Pertanyaan M-IQ</span></h2>
