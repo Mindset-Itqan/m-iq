@@ -1,0 +1,26 @@
+name: Validate M-IQ pull requests
+
+on:
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install dependencies
+        run: npm install --include=optional --no-audit --no-fund
+      - name: Type check
+        run: npm run lint
+      - name: Build
+        run: npm run build
