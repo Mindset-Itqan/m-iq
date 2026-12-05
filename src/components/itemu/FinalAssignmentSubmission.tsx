@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { addDoc, collection, doc, onSnapshot, query, serverTimestamp, updateDoc, where } from 'firebase/firestore';
 import { FileUp, Send, ExternalLink } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
-import { db, uploadMediaToStorage, validateUploadFile } from '../../lib/firebase';
+import { db, validateUploadFile } from '../../lib/firebase';
+import { uploadToMiqDrive } from '../../lib/miqDrive';
 
 type Assignment = { id:string; title:string; courseCode:string; courseName:string; classes:string[]; isOpen:boolean };
 type Submission = { id:string; userId:string; studentName:string; studentClass:string; studentRegNo:string; assignmentId:string; assignmentTitle:string; courseCode:string; courseName:string; fileName:string; fileUrl:string; storagePath:string; note:string; status:'dihantar'|'disemak'|'perlu_pindaan'; lecturerFeedback:string; createdAt?:{seconds?:number} };
@@ -37,7 +38,7 @@ export function FinalAssignmentSubmission() {
     if(invalid){setError(invalid);return;}
     setBusy(true);
     try{
-      const uploaded=await uploadMediaToStorage(file,'itemu');
+      const uploaded=await uploadToMiqDrive(file,'submission');
       await addDoc(collection(db,'itemuSubmissions'),{
         userId:user.uid,studentName:profile.displayName||user.displayName||'Pelajar',
         studentClass:profile.className||'',studentRegNo:'',
@@ -79,8 +80,8 @@ export function FinalAssignmentSubmission() {
     <section className="rounded-2xl border border-slate-200 bg-white p-5 space-y-3">
       <h3 className="font-bold text-slate-900">{isAdmin?'Senarai Penghantaran Pelajar':'Rekod Penghantaran Saya'}</h3>
       {submissions.length===0 ? <p className="text-sm text-slate-500">Belum ada rekod penghantaran.</p> : submissions.map(item=><article key={item.id} className="rounded-xl border border-slate-200 p-4 space-y-2">
-        <div className="flex flex-wrap items-start justify-between gap-2"><div><p className="font-semibold text-sm">{item.assignmentTitle}</p><p className="text-xs text-slate-500">{item.courseCode} · {item.courseName}{isAdmin?' · '+item.studentName+' · '+item.studentClass:''}</p></div><span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold">{item.status==='dihantar'?'Menunggu semakan':item.status==='disemak'?'Telah disemak':'Perlu pindaan'}</span></div>
-        <a className="inline-flex items-center gap-1 text-sm text-purple-800 underline" href={item.fileUrl} target="_blank" rel="noreferrer">{item.fileName}<ExternalLink className="h-3 w-3"/></a>
+        <div className="flex flex-wrap items-start justify-between gap-2"><div><p className="font-semibold text-sm">{item.assignmentTitle}</p><p className="text-xs text-slate-500">{item.courseCode} · {item.courseName}{isAdmin?' · '+item.studentName+' · '+item.studentClass:''}</p>{item.createdAt?.seconds&&<p className="mt-1 text-[11px] text-slate-500">Dihantar: {new Date(item.createdAt.seconds*1000).toLocaleString('ms-MY')}</p>}</div><span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold">{item.status==='dihantar'?'Menunggu semakan':item.status==='disemak'?'Telah disemak':'Perlu pindaan'}</span></div>
+        {isAdmin?<a className="inline-flex items-center gap-1 text-sm text-purple-800 underline" href={item.fileUrl} target="_blank" rel="noreferrer">{item.fileName}<ExternalLink className="h-3 w-3"/></a>:<p className="text-sm text-slate-600">Fail diterima dan disimpan: {item.fileName}</p>}
         {item.note && <p className="text-xs text-slate-600">Catatan: {item.note}</p>}
         {isAdmin ? <div className="space-y-2"><textarea className="w-full rounded-lg border p-2 text-sm" rows={2} placeholder="Maklum balas pensyarah" value={feedbackDrafts[item.id]??item.lecturerFeedback??''} onChange={e=>setFeedbackDrafts(p=>({...p,[item.id]:e.target.value}))}/><div className="flex flex-wrap gap-2"><button type="button" onClick={()=>void review(item,'disemak')} className="rounded-lg bg-emerald-700 px-3 py-2 text-xs font-semibold text-white">Tandakan disemak</button><button type="button" onClick={()=>void review(item,'perlu_pindaan')} className="rounded-lg border border-amber-300 px-3 py-2 text-xs font-semibold text-amber-800">Perlu pindaan</button></div></div> : item.lecturerFeedback && <p className="rounded-lg bg-blue-50 p-3 text-sm text-blue-900">Maklum balas: {item.lecturerFeedback}</p>}
       </article>)}
