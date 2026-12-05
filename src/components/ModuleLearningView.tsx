@@ -70,12 +70,22 @@ export function ModuleLearningView({
   );
 
   const moduleResources = (
-    isAdmin ? resources : resources.filter((r) => r.status === 'published')
+    isAdmin
+      ? resources
+      : resources.filter((r) =>
+          r.status === 'published' &&
+          !/^(Video Inspirasi Lagu M-IQ \(ITQAN\.mp4\)|Laman Sumber Rasmi Google Sites M-IQ \(Politeknik Ungku Omar\))$/i.test(r.title.trim())
+        )
   ).filter((r) => {
     const moduleMatch = r.moduleId === module.id || r.moduleId === 'all';
     const classMatch = isAdmin || !r.targetClasses?.length || r.targetClasses.includes(profile?.className || '');
     return moduleMatch && classMatch;
   });
+  const visibleTopicContent = activeTopic
+    ? (isAdmin
+        ? activeTopic.content
+        : activeTopic.content.replace(/<blockquote\b[^>]*>[\s\S]*?Pesanan Akhir:[\s\S]*?<\/blockquote>/i, ''))
+    : '';
 
   const groupedBySubmodule = useMemo(() => {
     const groups: Array<{ sub: SubModule | null; items: TopicContent[] }> = [];
@@ -363,7 +373,7 @@ export function ModuleLearningView({
 
               {/* Formatted Rich Content (XSS-safe React AST Renderer) */}
               <RichContentRenderer
-                content={activeTopic.content}
+                content={visibleTopicContent}
                 style={{
                   ...DEFAULT_TOPIC_STYLE,
                   ...(activeTopic.style || {}),
