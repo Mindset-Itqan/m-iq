@@ -81,11 +81,6 @@ export function ModuleLearningView({
     const classMatch = isAdmin || !r.targetClasses?.length || r.targetClasses.includes(profile?.className || '');
     return moduleMatch && classMatch;
   });
-  const visibleTopicContent = activeTopic
-    ? (isAdmin
-        ? activeTopic.content
-        : activeTopic.content.replace(/<blockquote\b[^>]*>[\s\S]*?Pesanan Akhir:[\s\S]*?<\/blockquote>/i, ''))
-    : '';
 
   const groupedBySubmodule = useMemo(() => {
     const groups: Array<{ sub: SubModule | null; items: TopicContent[] }> = [];
@@ -123,6 +118,12 @@ export function ModuleLearningView({
   const activeTopicIndex = orderedTopics.findIndex((t) => t.id === selectedTopicId);
   const resolvedIndex = activeTopicIndex >= 0 ? activeTopicIndex : 0;
   const activeTopic = orderedTopics[resolvedIndex] || null;
+
+  const visibleTopicContent = activeTopic
+    ? (isAdmin
+        ? activeTopic.content
+        : activeTopic.content.replace(/<blockquote\b[^>]*>[\s\S]*?Pesanan Akhir:[\s\S]*?<\/blockquote>/i, ''))
+    : '';
   const previousTopic = resolvedIndex > 0 ? orderedTopics[resolvedIndex - 1] : null;
   const nextTopic =
     resolvedIndex >= 0 && resolvedIndex < orderedTopics.length - 1
