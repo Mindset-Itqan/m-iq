@@ -267,38 +267,24 @@ export function AppointmentsView({
     const cleanRegNo = studentRegNo.trim().slice(0, 60);
     const cleanProgram = (program.trim() || profile?.program || 'Politeknik Malaysia').slice(0, 120);
     const cleanClass = studentClass.trim().slice(0, 60);
-
-    const cleanCourseCode = courseCode.trim().toUpperCase().slice(0, 40);
-    const cleanCourseName = courseName.trim().slice(0, 160);
-    const cleanAssignmentTitle = assignmentTitle.trim().slice(0, 200);
-    const cleanTypeOther =
-      assignmentType === 'lain_lain' ? assignmentTypeOther.trim().slice(0, 120) : '';
-    const cleanTargetDate = targetSubmissionDate.trim().slice(0, 20);
-
     const cleanGuidance = guidanceArea.trim().slice(0, 500);
     const cleanQuestion = questionOrIssue.trim().slice(0, 3000);
-    const cleanExplanation = feedbackExplanation.trim().slice(0, 3000);
+    const cleanExplanation = '';
 
-    if (!cleanName || !cleanRegNo || !cleanClass) {
-      setFormError(
-        'Sila lengkapkan maklumat pelajar (Nama, Nombor Pendaftaran dan Kelas).'
-      );
+    if (!cleanName || !cleanClass) {
+      setFormError('Sila lengkapkan nama dan kelas anda.');
       return;
     }
-    if (!cleanCourseCode || !cleanCourseName || !cleanAssignmentTitle) {
-      setFormError('Sila lengkapkan Kod Kursus, Nama Kursus dan Tajuk Tugasan.');
+    if (!['Aduan', 'Soalan umum'].includes(cleanGuidance) || !cleanQuestion) {
+      setFormError('Sila pilih jenis mesej dan tulis aduan atau soalan anda.');
       return;
     }
-    if (assignmentType === 'lain_lain' && !cleanTypeOther) {
-      setFormError('Sila nyatakan jenis tugasan bagi pilihan Lain-lain.');
-      return;
-    }
-    if (!cleanGuidance || !cleanQuestion) {
-      setFormError(
-        'Sila nyatakan bahagian tugasan yang memerlukan panduan serta persoalan atau masalah yang dihadapi.'
-      );
-      return;
-    }
+    // Kekalkan struktur rekod i-TEMU sedia ada supaya paparan dan panel pentadbir terus serasi.
+    const cleanCourseCode = 'UMUM';
+    const cleanCourseName = 'Pertanyaan Umum';
+    const cleanAssignmentTitle = cleanGuidance;
+    const cleanTypeOther = cleanGuidance;
+    const cleanTargetDate = '';
 
     setSubmitting(true);
     setFormError(null);
@@ -315,13 +301,13 @@ export function AppointmentsView({
         courseCode: cleanCourseCode,
         courseName: cleanCourseName,
         assignmentTitle: cleanAssignmentTitle,
-        assignmentType,
+        assignmentType: 'lain_lain',
         assignmentTypeOther: cleanTypeOther,
         targetSubmissionDate: cleanTargetDate,
         guidanceArea: cleanGuidance,
         questionOrIssue: cleanQuestion,
         feedbackExplanation: cleanExplanation,
-        attachments: attachments.slice(0, 5),
+        attachments: [],
         lecturerUid: selectedLecturer.uid,
         lecturerName: selectedLecturer.displayName.slice(0, 120),
         status: 'dihantar',
@@ -343,23 +329,15 @@ export function AppointmentsView({
       if (onLogActivity) {
         await onLogActivity(
           'itemu',
-          `Hantar Pertanyaan i-TEMU: ${cleanCourseCode}`,
-          `Tugasan: ${cleanAssignmentTitle} (Rujukan: ${selectedLecturer.displayName}).`
+          `Menerima ${cleanGuidance} i-TEMU`,
+          `Daripada: ${cleanName} (${cleanClass}).`
         );
       }
 
-      setCourseCode('');
-      setCourseName('');
-      setAssignmentTitle('');
-      setAssignmentType('tugasan_individu');
-      setAssignmentTypeOther('');
-      setTargetSubmissionDate('');
       setGuidanceArea('');
       setQuestionOrIssue('');
-      setFeedbackExplanation('');
-      setAttachments([]);
       setSubmittedNotice(
-        'Pertanyaan dan bahan rujukan tugasan anda telah berjaya dihantar untuk maklum balas pensyarah. Anda boleh memantau status serta membaca maklum balas di tab Maklum Balas Pensyarah.'
+        'Mesej anda berjaya dihantar kepada pentadbir M-IQ. Anda boleh menyemak maklum balas melalui tab Maklum Balas Pensyarah.'
       );
       setActiveTab('feedback');
     } catch (err) {
@@ -1043,343 +1021,49 @@ export function AppointmentsView({
 
       {/* TAB 2: BORANG PERTANYAAN i-TEMU */}
       {activeTab === 'form' && (
-        <form
-          onSubmit={handleSubmit}
-          className="rounded-xl bg-white border border-slate-200 p-6 sm:p-8 space-y-6"
-        >
+        <form onSubmit={handleSubmit} className="rounded-xl bg-white border border-slate-200 p-6 sm:p-8 space-y-5 max-w-4xl">
           <div className="pb-4 border-b border-slate-200">
-            <h2 className="text-lg font-bold text-[#0F172A] flex items-center gap-2">
-              <ClipboardList className="w-5 h-5 text-[#4C1D95]" />
-              <span>Borang Maklumat Pelajar &amp; Pertanyaan Akademik i-TEMU</span>
-            </h2>
-            <p className="text-xs text-slate-600 mt-1 text-justify leading-relaxed">
-              Lengkapkan maklumat di bawah untuk mengemukakan persoalan atau merujuk bahagian tugasan kepada pensyarah. Tiada keperluan tempahan tarikh atau masa pertemuan — penghantaran boleh dilakukan pada bila-bila masa.
-            </p>
+            <h2 className="text-lg font-bold text-[#0F172A] flex items-center gap-2"><MessageSquare className="w-5 h-5 text-[#4C1D95]" /><span>Borang Aduan &amp; Pertanyaan M-IQ</span></h2>
+            <p className="text-sm text-slate-600 mt-1 leading-relaxed">Isi nama dan kelas, pilih jenis mesej, kemudian tulis aduan atau soalan yang ingin dikemukakan kepada pensyarah.</p>
           </div>
-
-          {formError && (
-            <div className="p-3.5 rounded-lg bg-red-50 border border-red-200 text-xs text-red-800">
-              {formError}
-            </div>
-          )}
-
-          {/* BAHAGIAN A: MAKLUMAT PELAJAR */}
+          {formError && <div className="p-3.5 rounded-lg bg-red-50 border border-red-200 text-xs text-red-800">{formError}</div>}
+          {submittedNotice && <div className="p-3.5 rounded-lg bg-emerald-50 border border-emerald-200 text-sm text-emerald-800">{submittedNotice}</div>}
           <section className="space-y-4">
-            <div className="px-3.5 py-2 rounded-lg bg-[#F8F9FC] border border-slate-200 text-xs font-bold text-[#4C1D95]">
-              A. Maklumat Pelajar (Diisi Automatik Jika Tersedia)
-            </div>
-
+            <div className="text-xs font-bold text-[#4C1D95]">Maklumat Pelajar</div>
             <div className="grid sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Nama Pelajar *
-                </label>
-                <input
-                  type="text"
-                  value={studentName}
-                  onChange={(e) => setStudentName(e.target.value)}
-                  maxLength={120}
-                  required
-                  placeholder="Nama penuh pelajar"
-                  className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm text-[#0F172A] focus:outline-none focus:border-[#4C1D95]"
-                />
+                <label className="block text-sm font-semibold text-slate-700 mb-1.5">Nama Pelajar *</label>
+                <input type="text" value={studentName} onChange={(e) => setStudentName(e.target.value)} maxLength={120} required placeholder="Nama penuh pelajar" className="w-full px-3 py-2.5 rounded-lg border border-slate-200 text-sm text-[#0F172A] focus:outline-none focus:border-[#4C1D95]" />
               </div>
-
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Nombor Pendaftaran *
-                </label>
-                <input
-                  type="text"
-                  value={studentRegNo}
-                  onChange={(e) => setStudentRegNo(e.target.value)}
-                  maxLength={60}
-                  required
-                  placeholder="Cth: 01DDT24F1024"
-                  className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm text-[#0F172A] focus:outline-none focus:border-[#4C1D95]"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Kelas *
-                </label>
-                <select
-                  value={studentClass}
-                  onChange={(e) => setStudentClass(e.target.value)}
-                  required
-                  className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white text-sm text-[#0F172A] focus:outline-none focus:border-[#4C1D95]"
-                >
+                <label className="block text-sm font-semibold text-slate-700 mb-1.5">Kelas *</label>
+                <select value={studentClass} onChange={(e) => setStudentClass(e.target.value)} required className="w-full px-3 py-2.5 rounded-lg border border-slate-200 bg-white text-sm text-[#0F172A] focus:outline-none focus:border-[#4C1D95]">
                   <option value="">-- Pilih kelas --</option>
-                  {classOptions.map((item) => (
-                    <option key={item.id} value={item.name}>{item.name}</option>
-                  ))}
+                  {classOptions.map((item) => <option key={item.id} value={item.name}>{item.name}</option>)}
                 </select>
-                {classOptions.length === 0 && (
-                  <p className="text-xs text-amber-700 mt-1">Tiada kelas aktif tersedia. Sila hubungi pentadbir M-IQ.</p>
-                )}
+                {classOptions.length === 0 && <p className="text-xs text-amber-700 mt-1">Tiada kelas aktif tersedia. Sila hubungi pentadbir M-IQ.</p>}
               </div>
             </div>
           </section>
-
-          {/* BAHAGIAN B: MAKLUMAT KURSUS DAN TUGASAN */}
-          <section className="space-y-4">
-            <div className="px-3.5 py-2 rounded-lg bg-[#F8F9FC] border border-slate-200 text-xs font-bold text-[#4C1D95] flex items-center gap-2">
-              <BookOpen className="w-3.5 h-3.5" />
-              <span>B. Maklumat Kursus dan Tugasan</span>
-            </div>
-
-            <div className="grid sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Kod Kursus *
-                </label>
-                <input
-                  type="text"
-                  value={courseCode}
-                  onChange={(e) => setCourseCode(e.target.value)}
-                  maxLength={40}
-                  required
-                  placeholder="Cth: MPU23012"
-                  className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm text-[#0F172A] focus:outline-none focus:border-[#4C1D95]"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Nama Kursus *
-                </label>
-                <input
-                  type="text"
-                  value={courseName}
-                  onChange={(e) => setCourseName(e.target.value)}
-                  maxLength={160}
-                  required
-                  placeholder="Cth: Pengajian Islam"
-                  className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm text-[#0F172A] focus:outline-none focus:border-[#4C1D95]"
-                />
-              </div>
-
-              <div className="sm:col-span-2">
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Tajuk Tugasan *
-                </label>
-                <input
-                  type="text"
-                  value={assignmentTitle}
-                  onChange={(e) => setAssignmentTitle(e.target.value)}
-                  maxLength={200}
-                  required
-                  placeholder="Masukkan tajuk penuh tugasan akademik anda..."
-                  className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm text-[#0F172A] focus:outline-none focus:border-[#4C1D95]"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Jenis Tugasan *
-                </label>
-                <select
-                  value={assignmentType}
-                  onChange={(e) => setAssignmentType(e.target.value as ITemuAssignmentType)}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm text-[#0F172A] bg-white focus:outline-none focus:border-[#4C1D95]"
-                >
-                  {(Object.keys(ITEMU_ASSIGNMENT_TYPE_LABELS) as ITemuAssignmentType[]).map(
-                    (key, idx) => (
-                      <option key={key} value={key}>
-                        {idx + 1}. {ITEMU_ASSIGNMENT_TYPE_LABELS[key]}
-                      </option>
-                    )
-                  )}
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Tarikh Penghantaran / Tarikh Sasaran Tugasan (Pilihan)
-                </label>
-                <input
-                  type="date"
-                  value={targetSubmissionDate}
-                  onChange={(e) => setTargetSubmissionDate(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm text-[#0F172A] focus:outline-none focus:border-[#4C1D95] tabular-nums"
-                />
-              </div>
-
-              {assignmentType === 'lain_lain' && (
-                <div className="sm:col-span-2">
-                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                    Nyatakan Jenis Tugasan (Lain-lain) *
-                  </label>
-                  <input
-                    type="text"
-                    value={assignmentTypeOther}
-                    onChange={(e) => setAssignmentTypeOther(e.target.value)}
-                    maxLength={120}
-                    required
-                    placeholder="Cth: Kajian Kes Lapangan / Portfolio Digital / E-Majalah"
-                    className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm text-[#0F172A] focus:outline-none focus:border-[#4C1D95]"
-                  />
-                </div>
-              )}
-            </div>
-          </section>
-
-          {/* BAHAGIAN C: PERKARA YANG INGIN DIRUJUK */}
-          <section className="space-y-4">
-            <div className="px-3.5 py-2 rounded-lg bg-[#F8F9FC] border border-slate-200 text-xs font-bold text-[#4C1D95] flex items-center gap-2">
-              <MessageSquare className="w-3.5 h-3.5" />
-              <span>C. Perkara Yang Ingin Dirujuk</span>
-            </div>
-
+          <section className="space-y-3">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                Pensyarah Rujukan (Admin M-IQ)
-              </label>
-              <select
-                value={selectedLecturer.uid}
-                onChange={(e) => setLecturerUid(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm text-[#0F172A] bg-white focus:outline-none focus:border-[#4C1D95]"
-              >
-                {lecturers.map((lec) => (
-                  <option key={lec.uid} value={lec.uid}>
-                    {lec.displayName} — {lec.title}
-                  </option>
-                ))}
+              <label className="block text-sm font-semibold text-slate-700 mb-1.5">Jenis Mesej *</label>
+              <select value={guidanceArea} onChange={(e) => setGuidanceArea(e.target.value)} required className="w-full px-3 py-2.5 rounded-lg border border-slate-200 bg-white text-sm text-[#0F172A] focus:outline-none focus:border-[#4C1D95]">
+                <option value="">-- Pilih jenis mesej --</option>
+                <option value="Aduan">Aduan</option>
+                <option value="Soalan umum">Soalan umum</option>
               </select>
             </div>
-
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                Bahagian Tugasan Yang Memerlukan Panduan Pensyarah *
-              </label>
-              <input
-                type="text"
-                value={guidanceArea}
-                onChange={(e) => setGuidanceArea(e.target.value)}
-                maxLength={500}
-                required
-                placeholder="Cth: Bahagian Metodologi Kajian, Analisis Data, Sorotan Literatur atau Format Rujukan APA"
-                className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm text-[#0F172A] focus:outline-none focus:border-[#4C1D95]"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                Persoalan atau Masalah Yang Dihadapi *
-              </label>
-              <textarea
-                value={questionOrIssue}
-                onChange={(e) => setQuestionOrIssue(e.target.value)}
-                rows={4}
-                maxLength={3000}
-                required
-                placeholder="Terangkan persoalan khusus atau cabaran yang anda hadapi semasa melaksanakan bahagian tugasan tersebut..."
-                className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm text-[#0F172A] text-justify focus:outline-none focus:border-[#4C1D95]"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                Penjelasan Perkara Yang Ingin Mendapatkan Maklum Balas
-              </label>
-              <textarea
-                value={feedbackExplanation}
-                onChange={(e) => setFeedbackExplanation(e.target.value)}
-                rows={3}
-                maxLength={3000}
-                placeholder="Nyatakan aspek semakan yang anda harapkan daripada pensyarah (cth: kesesuaian isi, ketepatan hujah, kesahihan rujukan atau struktur penulisan)..."
-                className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm text-[#0F172A] text-justify focus:outline-none focus:border-[#4C1D95]"
-              />
-            </div>
-
-            {/* File / Image Attachment Uploader */}
-            <div className="p-4 rounded-xl bg-[#F8F9FC] border border-slate-200 space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <div className="text-xs font-bold text-[#0F172A] flex items-center gap-1.5">
-                    <Paperclip className="w-3.5 h-3.5 text-[#4C1D95]" />
-                    <span>Muat Naik Dokumen, Gambar atau Bahan Berkaitan (Jika Perlu)</span>
-                  </div>
-                  <div className="text-[11px] text-slate-500 mt-0.5">
-                    Disokong: PDF, DOC, DOCX, PPT, PPTX, TXT, JPG, PNG, WEBP (Maksimum 5 fail, 15 MB/fail).
-                  </div>
-                </div>
-
-                <div>
-                  <input
-                    ref={fileInputRef}
-                    type="file"
-                    accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,image/*"
-                    onChange={handleAttachmentSelect}
-                    className="hidden"
-                  />
-                  <button
-                    type="button"
-                    disabled={uploadingFile || attachments.length >= 5}
-                    onClick={() => fileInputRef.current?.click()}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#4C1D95]/40 bg-white text-[#4C1D95] text-xs font-semibold hover:bg-[#F3E8FF]/40 disabled:opacity-60 whitespace-nowrap"
-                  >
-                    <Upload className="w-3.5 h-3.5" />
-                    <span>
-                      {uploadingFile
-                        ? `Memuat naik (${uploadProgress}%)...`
-                        : 'Pilih & Muat Naik Fail'}
-                    </span>
-                  </button>
-                </div>
-              </div>
-
-              {attachments.length > 0 && (
-                <div className="grid sm:grid-cols-2 gap-2.5">
-                  {attachments.map((att, idx) => (
-                    <div
-                      key={`${att.storagePath}-${idx}`}
-                      className="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-white border border-slate-200 text-xs"
-                    >
-                      <div className="flex items-center gap-2 min-w-0">
-                        {att.type === 'image' ? (
-                          <ImageIcon className="w-4 h-4 text-[#4C1D95] shrink-0" />
-                        ) : (
-                          <FileText className="w-4 h-4 text-[#9A7414] shrink-0" />
-                        )}
-                        <div className="min-w-0">
-                          <div className="font-semibold text-[#0F172A] truncate">{att.name}</div>
-                          <div className="text-[11px] text-slate-500 tabular-nums">
-                            {formatBytes(att.size)}
-                          </div>
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveAttachment(idx)}
-                        aria-label={`Buang ${att.name}`}
-                        className="p-1 rounded text-slate-400 hover:text-red-600"
-                      >
-                        <X className="w-4 h-4" />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              )}
+              <label className="block text-sm font-semibold text-slate-700 mb-1.5">Aduan atau soalan anda *</label>
+              <textarea value={questionOrIssue} onChange={(e) => setQuestionOrIssue(e.target.value)} rows={6} maxLength={3000} required placeholder="Tulis aduan, pertanyaan atau perkara yang ingin disampaikan kepada pensyarah..." className="w-full px-3 py-3 rounded-lg border border-slate-200 text-sm text-[#0F172A] focus:outline-none focus:border-[#4C1D95] resize-y" />
+              <p className="text-xs text-slate-500 text-right">{questionOrIssue.length}/3000 aksara</p>
             </div>
           </section>
-
           <div className="pt-4 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3">
-            <span className="text-xs text-slate-500">
-              Rekod anda disimpan selamat dalam pangkalan data M-IQ dan hanya boleh diakses oleh anda serta Pensyarah (Admin).
-            </span>
-            <button
-              type="submit"
-              disabled={submitting || uploadingFile}
-              className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-lg bg-[#4C1D95] text-white text-xs sm:text-sm font-bold hover:bg-[#3B0764] transition-colors disabled:opacity-60 whitespace-nowrap"
-            >
-              <Send className="w-4 h-4" />
-              <span>
-                {submitting
-                  ? 'MENYIMPAN & MENGHANTAR...'
-                  : 'HANTAR UNTUK MAKLUM BALAS PENSYARAH'}
-              </span>
+            <span className="text-xs text-slate-500">Maklumat dihantar terus kepada pentadbir M-IQ untuk tindakan lanjut.</span>
+            <button type="submit" disabled={submitting} className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-lg bg-[#4C1D95] text-white text-sm font-bold hover:bg-[#3B0764] transition-colors disabled:opacity-60 whitespace-nowrap">
+              <Send className="w-4 h-4" /><span>{submitting ? 'Sedang menghantar...' : 'Hantar mesej'}</span>
             </button>
           </div>
         </form>
