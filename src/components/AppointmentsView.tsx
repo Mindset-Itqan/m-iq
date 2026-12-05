@@ -1042,10 +1042,8 @@ export function AppointmentsView({
               </div>
               <div>
                 <label className="block text-sm font-semibold text-slate-700 mb-1.5">Kelas *</label>
-                <select value={studentClass} onChange={(e) => setStudentClass(e.target.value)} required className="w-full px-3 py-2.5 rounded-lg border border-slate-200 bg-white text-sm text-[#0F172A] focus:outline-none focus:border-[#4C1D95]">
-                  <option value="">-- Pilih kelas --</option>
-                  {classOptions.map((item) => <option key={item.id} value={item.name}>{item.name}</option>)}
-                </select>
+                <input type="text" list="itemu-class-options" value={studentClass} onChange={(e) => setStudentClass(e.target.value)} required maxLength={80} placeholder="Pilih atau taip nama kelas" className="w-full px-3 py-2.5 rounded-lg border border-slate-200 bg-white text-sm text-[#0F172A] focus:outline-none focus:border-[#4C1D95]" />
+                <datalist id="itemu-class-options">{classOptions.map((item) => <option key={item.id} value={item.name} />)}</datalist>
                 {classOptions.length === 0 && <p className="text-xs text-amber-700 mt-1">Tiada kelas aktif tersedia. Sila hubungi pentadbir M-IQ.</p>}
               </div>
             </div>
@@ -1066,16 +1064,16 @@ export function AppointmentsView({
           <section className="space-y-3">
             <div>
               <label className="block text-sm font-semibold text-slate-700 mb-1.5">Bahagian Tugasan Yang Dirujuk *</label>
-              <select value={guidanceArea} onChange={(e) => setGuidanceArea(e.target.value)} required className="w-full px-3 py-2.5 rounded-lg border border-slate-200 bg-white text-sm text-[#0F172A] focus:outline-none focus:border-[#4C1D95]">
-                <option value="">-- Pilih bahagian tugasan --</option>
-                <option value="Arahan / kehendak tugasan">Arahan / kehendak tugasan</option>
-                <option value="Kandungan / isi tugasan">Kandungan / isi tugasan</option>
-                <option value="Kaedah pelaksanaan">Kaedah pelaksanaan</option>
-                <option value="Format / penulisan">Format / penulisan</option>
-                <option value="Rujukan / sumber">Rujukan / sumber</option>
-                <option value="Pembentangan">Pembentangan</option>
-                <option value="Lain-lain">Lain-lain</option>
-              </select>
+              <input type="text" list="itemu-guidance-options" value={guidanceArea} onChange={(e) => setGuidanceArea(e.target.value)} required maxLength={500} placeholder="Pilih atau taip bahagian tugasan yang dirujuk" className="w-full px-3 py-2.5 rounded-lg border border-slate-200 bg-white text-sm text-[#0F172A] focus:outline-none focus:border-[#4C1D95]" />
+              <datalist id="itemu-guidance-options">
+                <option value="Arahan / kehendak tugasan" />
+                <option value="Kandungan / isi tugasan" />
+                <option value="Kaedah pelaksanaan" />
+                <option value="Format / penulisan" />
+                <option value="Rujukan / sumber" />
+                <option value="Pembentangan" />
+                <option value="Lain-lain" />
+              </datalist>
             </div>
             <div>
               <label className="block text-sm font-semibold text-slate-700 mb-1.5">Soalan / Masalah Berkaitan Tugasan *</label>
