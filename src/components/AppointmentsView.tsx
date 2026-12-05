@@ -1015,13 +1015,7 @@ export function AppointmentsView({
                           </div>
                         )}
                       </div>
-                    ) : (
-                      <div className="p-4 rounded-xl bg-amber-50/60 border border-amber-200 text-xs text-amber-900 flex items-center justify-between gap-3">
-                        <span>
-                          Permohonan anda sedang dalam perhatian pensyarah ({meta.label}). Maklum balas lengkap akan dipaparkan di sini sebaik sahaja disemak oleh pensyarah.
-                        </span>
-                      </div>
-                    )}
+                    ) : null}
                   </article>
                 );
               })}
