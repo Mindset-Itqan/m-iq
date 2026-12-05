@@ -643,7 +643,7 @@ export function AppointmentsView({
               {myRecords.length === 0 && (
                 <button
                   type="button"
-                  onClick={() => setActiveTab('communication'), setCommunicationTab('form')}
+                  onClick={() => { setActiveTab('communication'); setCommunicationTab('form'); }}
                   className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#4C1D95] text-white text-xs font-semibold hover:bg-[#3B0764] whitespace-nowrap"
                 >
                   <Plus className="w-4 h-4" />
