@@ -32,7 +32,6 @@ interface AdminResourcesPanelProps {
 
 export function AdminResourcesPanel({ modules, resources }: AdminResourcesPanelProps) {
   const { user } = useAuth();
-  const learningModules = modules.filter((m) => m.sectionType === 'learning');
 
   const [editingId, setEditingId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
@@ -281,31 +280,13 @@ export function AdminResourcesPanel({ modules, resources }: AdminResourcesPanelP
           />
         </div>
 
-        <div className="grid grid-cols-2 gap-3">
+        <div>
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1.5">Kategori Dokumen</label>
+            <label className="block text-xs font-semibold text-slate-700 mb-1.5">Kategori Bahan</label>
             <select value={category} onChange={(e) => setCategory(e.target.value as NonNullable<LearningResource['category']>)} className="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs bg-white">
               <option value="course_outline">Course Outline</option><option value="nota">Nota</option><option value="rujukan">Bahan Rujukan</option><option value="tugasan">Tugasan</option><option value="lain">Lain-lain</option>
             </select>
           </div>
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-              Modul Berkaitan
-            </label>
-            <select
-              value={moduleId}
-              onChange={(e) => setModuleId(e.target.value)}
-              className="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs bg-white"
-            >
-              <option value="all">Semua Modul</option>
-              {learningModules.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.title}
-                </option>
-              ))}
-            </select>
-          </div>
-
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1.5">
               Jenis Sumber
@@ -417,12 +398,6 @@ export function AdminResourcesPanel({ modules, resources }: AdminResourcesPanelP
                     {res.courseCode && <><span aria-hidden="true">·</span><span>{res.courseCode} {res.courseName || ''}</span></>}
                     <span aria-hidden="true">·</span>
                     <span>{res.targetClasses?.length ? res.targetClasses.join(', ') : 'Semua kelas'}</span>
-                    <span aria-hidden="true">·</span>
-                    <span>
-                      {res.moduleId === 'all'
-                        ? 'Semua Modul'
-                        : modules.find((m) => m.id === res.moduleId)?.title || res.moduleId}
-                    </span>
                     <span aria-hidden="true">·</span>
                     <span
                       className={
