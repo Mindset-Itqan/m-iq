@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   addDoc,
   collection,
@@ -49,6 +49,7 @@ export function AdminModulesPanel({
 }: AdminModulesPanelProps) {
   const { user } = useAuth();
   const learningModules = modules.filter((m) => m.sectionType === 'learning');
+  const moduleFormRef = useRef<HTMLFormElement | null>(null);
 
   // Module form state
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -92,6 +93,7 @@ export function AdminModulesPanel({
     setStatus(mod.status);
     setCoverImageUrl(mod.coverImageUrl || MODULE_COVER_IMAGE);
     setError(null);
+    window.setTimeout(() => moduleFormRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 0);
   };
 
   const handleCoverUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -352,6 +354,7 @@ export function AdminModulesPanel({
       {/* Main Modules Management */}
       <div className="grid lg:grid-cols-12 gap-6 items-start">
         <form
+          ref={moduleFormRef}
           onSubmit={(e) => handleSave(e)}
           className="lg:col-span-5 rounded-xl bg-white border border-slate-200 p-6 space-y-4"
         >
