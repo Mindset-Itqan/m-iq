@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { addDoc, collection, onSnapshot, query, serverTimestamp, where } from 'firebase/firestore';
 import { MessageSquare, Paperclip, Send, ExternalLink } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
-import { db, uploadMediaToStorage, validateUploadFile } from '../../lib/firebase';
+import { db, validateUploadFile } from '../../lib/firebase';
+import { uploadToMiqDrive } from '../../lib/miqDrive';
 
 type DiscussionMessage = { id:string; threadId:string; userId:string; senderUid:string; senderName:string; senderRole:'student'|'admin'; courseCode:string; assignmentTitle:string; message:string; fileUrl:string; fileName:string; createdAt?:{seconds?:number} };
 
@@ -38,7 +39,7 @@ export function AcademicDiscussion() {
     setBusy(true);
     try{
       let uploaded={url:'',fileName:'',storagePath:''};
-      if(file){const res=await uploadMediaToStorage(file,'itemu');uploaded={url:res.url,fileName:res.fileName,storagePath:res.storagePath};}
+      if(file){const res=await uploadToMiqDrive(file,'discussion');uploaded={url:res.url,fileName:res.fileName,storagePath:res.storagePath};}
       const currentThread=isAdmin?(active?.id||threadId): (threadId||'thread_'+user.uid+'_'+Date.now());
       await addDoc(collection(db,'itemuDiscussions'),{
         threadId:currentThread,userId:isAdmin?(active?.items[0]?.userId||''):user.uid,
@@ -67,7 +68,7 @@ export function AcademicDiscussion() {
       <button type="button" disabled={busy||!message.trim()||(isAdmin&&!active)} onClick={()=>void send()} className="inline-flex items-center gap-2 rounded-lg bg-[#4C1D95] px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50"><Send className="h-4 w-4"/>{busy?'Menghantar...':isAdmin?'Hantar Maklum Balas':'Hantar Perbincangan / Draf'}</button>
       {notice&&<p className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}
       {error&&<p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
-      {active&&<div className="border-t pt-4 space-y-3"><h3 className="font-bold text-sm">Perbualan dipilih</h3>{active.items.map(m=><div key={m.id} className={m.senderRole==='admin'?'ml-4 rounded-xl bg-purple-50 p-3':'mr-4 rounded-xl bg-slate-50 p-3'}><p className="text-xs font-bold">{m.senderName} · {m.senderRole==='admin'?'Pensyarah':'Pelajar'}</p><p className="mt-1 whitespace-pre-wrap text-sm">{m.message}</p>{m.fileUrl&&<a className="mt-2 inline-flex items-center gap-1 text-xs text-purple-800 underline" href={m.fileUrl} target="_blank" rel="noreferrer">{m.fileName}<ExternalLink className="h-3 w-3"/></a>}</div>)}</div>}
+      {active&&<div className="border-t pt-4 space-y-3"><h3 className="font-bold text-sm">Perbualan dipilih</h3>{active.items.map(m=><div key={m.id} className={m.senderRole==='admin'?'ml-4 rounded-xl bg-purple-50 p-3':'mr-4 rounded-xl bg-slate-50 p-3'}><p className="text-xs font-bold">{m.senderName} · {m.senderRole==='admin'?'Pensyarah':'Pelajar'}</p><p className="mt-1 whitespace-pre-wrap text-sm">{m.message}</p>{m.createdAt?.seconds&&<p className="mt-1 text-[11px] text-slate-500">{new Date(m.createdAt.seconds*1000).toLocaleString('ms-MY')}</p>}{m.fileName&&<div className="mt-2 text-xs">{isAdmin&&m.fileUrl?<a className="inline-flex items-center gap-1 text-purple-800 underline" href={m.fileUrl} target="_blank" rel="noreferrer">{m.fileName}<ExternalLink className="h-3 w-3"/></a>:<span className="text-slate-600">Lampiran disimpan dalam storan M-IQ: {m.fileName}</span>}</div>}</div>)}</div>}
     </section>
     <aside className="rounded-2xl border border-slate-200 bg-white p-5 space-y-3">
       <h3 className="font-bold text-slate-900">{isAdmin?'Perbincangan Pelajar':'Sejarah Perbincangan'}</h3>
