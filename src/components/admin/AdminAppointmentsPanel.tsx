@@ -547,7 +547,7 @@ export function AdminAppointmentsPanel({
                   <button type="button" onClick={()=>startEditRecord(selectedRecord)} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-violet-200 text-xs font-semibold text-[#4C1D95]"><Pencil className="w-3.5 h-3.5"/> Edit Maklumat</button>
                   <button
                     type="button"
-                    onClick={() => setPreviewRecord(selectedRecord)
+                    onClick={() => setPreviewRecord(selectedRecord)}
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-[#0F172A] hover:border-[#4C1D95]/50 whitespace-nowrap"
                   >
                     <Eye className="w-3.5 h-3.5 text-[#4C1D95]" />
