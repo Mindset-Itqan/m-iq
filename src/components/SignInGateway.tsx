@@ -68,7 +68,7 @@ export function SignInGateway() {
               &ldquo;Membina Minda Itqan, Membudayakan Kualiti dalam Tindakan.&rdquo;
             </p>
             <p className="text-base text-slate-600 leading-relaxed text-justify mb-8">
-              M-IQ ialah rangka kerja pembelajaran digital yang membimbing pelajar politeknik menyiapkan tugasan akademik secara sistematik, beretika dan berkualiti tinggi berteraskan nilai Islam Itqan. Akses modul pembelajaran, instrumen penilaian kendiri, rubrik kualiti tugasan dan jurnal refleksi peribadi dalam satu ruang kerja bersepadu.
+              M-IQ ialah rangka kerja pembelajaran digital yang membimbing pelajar politeknik menyiapkan tugasan akademik secara sistematik, beretika dan berkualiti tinggi berteraskan nilai Islam Itqan. Akses modul pembelajaran, instrumen penilaian kendiri dan jurnal refleksi peribadi dalam satu ruang kerja bersepadu.
             </p>
 
             {authError && (
@@ -91,24 +91,11 @@ export function SignInGateway() {
                 href="#modul"
                 className="inline-flex items-center gap-2 px-5 py-3 rounded-lg bg-white border border-slate-200 text-sm font-medium text-[#0F172A] hover:border-[#4C1D95]/40 transition-colors whitespace-nowrap"
               >
-                Lihat 12 Komponen
+                Lihat 11 Komponen
               </a>
             </div>
 
-            <div className="mt-8 pt-6 border-t border-slate-200 grid grid-cols-3 gap-6">
-              <div>
-                <div className="text-2xl font-bold text-[#0F172A] tabular-nums">12</div>
-                <div className="text-xs text-slate-500 mt-0.5">Komponen Kurikulum</div>
-              </div>
-              <div>
-                <div className="text-2xl font-bold text-[#4C1D95] tabular-nums">2 Peranan</div>
-                <div className="text-xs text-slate-500 mt-0.5">Pelajar &amp; Pentadbir</div>
-              </div>
-              <div>
-                <div className="text-2xl font-bold text-[#9A7414] tabular-nums">Itqan</div>
-                <div className="text-xs text-slate-500 mt-0.5">Teras Kualiti Akademik</div>
-              </div>
-            </div>
+
           </div>
 
           <div className="lg:col-span-6">
@@ -133,7 +120,7 @@ export function SignInGateway() {
           </div>
         </section>
 
-        {/* 12 Curriculum Sections Preview */}
+        {/* 11 Curriculum Sections Preview */}
         <section id="modul" className="bg-white border-y border-slate-200 py-14">
           <div className="max-w-7xl mx-auto px-6 lg:px-12">
             <div className="max-w-2xl mb-10">
@@ -141,12 +128,12 @@ export function SignInGateway() {
                 Struktur Navigasi Utama M-IQ
               </h2>
               <p className="text-sm text-slate-600 text-justify leading-relaxed">
-                Dua belas bahagian berstruktur yang membimbing pelajar daripada pemahaman asas M-IQ hingga penghantaran tugasan akhir, lengkap dengan panduan AI generatif, instrumen penilaian kendiri, rubrik dan refleksi.
+                Sebelas bahagian berstruktur yang membimbing pelajar daripada pemahaman asas M-IQ hingga penghantaran tugasan akhir, lengkap dengan panduan AI generatif, instrumen penilaian kendiri dan refleksi.
               </p>
             </div>
 
             <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              {CORE_MODULES_BLUEPRINT.map((mod) => (
+              {CORE_MODULES_BLUEPRINT.filter((mod) => !mod.title.toLocaleLowerCase('ms').includes('rubrik kualiti tugasan')).map((mod) => (
                 <div
                   key={mod.id}
                   className="p-5 rounded-xl bg-[#F8F9FC] border border-slate-200 flex flex-col justify-between"
@@ -186,7 +173,7 @@ export function SignInGateway() {
                 Penilaian &amp; Refleksi Kendiri
               </h3>
               <p className="text-sm text-slate-600 text-justify leading-relaxed">
-                Lengkapkan senarai semak penilaian kendiri, semak rubrik kualiti tugasan dan tulis jurnal refleksi peribadi yang disimpan secara selamat di awan.
+                Lengkapkan senarai semak penilaian kendiri dan tulis jurnal refleksi peribadi yang disimpan secara selamat di awan.
               </p>
             </div>
             <div className="p-6 rounded-xl bg-white border border-slate-200">
