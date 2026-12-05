@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { deleteDoc, doc, serverTimestamp, updateDoc } from 'firebase/firestore';
+import { addDoc, collection, deleteDoc, doc, serverTimestamp, updateDoc } from 'firebase/firestore';
 import {
   AlignCenter,
   AlignJustify,
@@ -14,9 +14,13 @@ import {
   Image as ImageIcon,
   MessageSquare,
   Paperclip,
+  Pencil,
+  Plus,
+  Save,
   Search,
   Send,
   Trash2,
+  X,
   UserCheck,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
@@ -77,6 +81,14 @@ export function AdminAppointmentsPanel({
   const [actionNotice, setActionNotice] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [previewRecord, setPreviewRecord] = useState<ITemuRecord | null>(null);
+  const [editingRecord, setEditingRecord] = useState(false);
+  const [creatingRecord, setCreatingRecord] = useState(false);
+  const [recordForm, setRecordForm] = useState({
+    userId:'',studentName:'',studentRegNo:'',program:'',studentClass:'',studentEmail:'',
+    courseCode:'',courseName:'',assignmentTitle:'',assignmentType:'tugasan_individu',
+    assignmentTypeOther:'',targetSubmissionDate:'',guidanceArea:'',questionOrIssue:'',
+  });
+  const setRecordField = (field:keyof typeof recordForm,value:string) => setRecordForm(prev=>({...prev,[field]:value}));
 
   const filterLecturerOptions = useMemo(() => {
     const map = new Map<string, string>();
@@ -131,12 +143,8 @@ export function AdminAppointmentsPanel({
   }, [records, lecturerFilter, statusFilter, searchQuery, user, isPrimaryAdmin]);
 
   const selectedRecord = useMemo(
-    () =>
-      filteredRecords.find((r) => r.id === selectedId) ||
-      records.find((r) => r.id === selectedId) ||
-      filteredRecords[0] ||
-      null,
-    [filteredRecords, records, selectedId]
+    () => creatingRecord ? null : (filteredRecords.find((r) => r.id === selectedId) || records.find((r) => r.id === selectedId) || filteredRecords[0] || null),
+    [filteredRecords, records, selectedId, creatingRecord]
   );
 
   useEffect(() => {
@@ -286,6 +294,40 @@ export function AdminAppointmentsPanel({
     }
   };
 
+  const startEditRecord=(r:ITemuRecord)=>{
+    setRecordForm({userId:r.userId||'',studentName:r.studentName||'',studentRegNo:r.studentRegNo||'',program:r.program||'',studentClass:r.studentClass||'',studentEmail:r.studentEmail||'',courseCode:r.courseCode||'',courseName:r.courseName||'',assignmentTitle:r.assignmentTitle||'',assignmentType:r.assignmentType||'tugasan_individu',assignmentTypeOther:r.assignmentTypeOther||'',targetSubmissionDate:r.targetSubmissionDate||'',guidanceArea:r.guidanceArea||'',questionOrIssue:r.questionOrIssue||''});
+    setCreatingRecord(false);setEditingRecord(true);setActionError(null);setActionNotice(null);
+  };
+  const startCreateRecord=()=>{
+    setSelectedId(null);setRecordForm({userId:'',studentName:'',studentRegNo:'',program:'Politeknik Malaysia',studentClass:'',studentEmail:'',courseCode:'',courseName:'',assignmentTitle:'',assignmentType:'tugasan_individu',assignmentTypeOther:'',targetSubmissionDate:'',guidanceArea:'',questionOrIssue:''});
+    setEditingRecord(false);setCreatingRecord(true);setActionError(null);setActionNotice(null);
+  };
+  const cleanRecordForm=()=>({
+    studentName:recordForm.studentName.trim().slice(0,120),studentRegNo:recordForm.studentRegNo.trim().slice(0,60),
+    program:recordForm.program.trim().slice(0,120)||'Politeknik Malaysia',studentClass:recordForm.studentClass.trim().slice(0,80),
+    studentEmail:recordForm.studentEmail.trim().slice(0,160),courseCode:recordForm.courseCode.trim().slice(0,40),
+    courseName:recordForm.courseName.trim().slice(0,160),assignmentTitle:recordForm.assignmentTitle.trim().slice(0,200),
+    assignmentType:recordForm.assignmentType,assignmentTypeOther:recordForm.assignmentType==='lain_lain'?recordForm.assignmentTypeOther.trim().slice(0,120):'',
+    targetSubmissionDate:recordForm.targetSubmissionDate,guidanceArea:recordForm.guidanceArea.trim().slice(0,500),
+    questionOrIssue:recordForm.questionOrIssue.trim().slice(0,3000),
+  });
+  const validateRecordForm=(f:ReturnType<typeof cleanRecordForm>)=>{
+    if(!f.studentName||!f.studentClass||!f.courseCode||!f.courseName||!f.assignmentTitle||!f.guidanceArea||!f.questionOrIssue){setActionError('Sila lengkapkan semua ruangan wajib.');return false;}
+    if(f.assignmentType==='lain_lain'&&!f.assignmentTypeOther){setActionError('Sila nyatakan jenis tugasan Lain-lain.');return false;}return true;
+  };
+  const handleSaveRecordDetails=async()=>{
+    if(!selectedRecord)return;const clean=cleanRecordForm();if(!validateRecordForm(clean))return;
+    setSavingAction(true);setActionError(null);setActionNotice(null);
+    try{await updateDoc(doc(db,'itemuRecords',selectedRecord.id),{...clean,updatedAt:serverTimestamp()});setEditingRecord(false);setActionNotice('Maklumat rekod i-TEMU berjaya dikemaskini.');}
+    catch(err){handleFirestoreError(err,OperationType.UPDATE,`itemuRecords/${selectedRecord.id}`);}finally{setSavingAction(false);}
+  };
+  const handleCreateRecord=async()=>{
+    if(!user)return;const clean=cleanRecordForm();if(!recordForm.userId.trim()){setActionError('Masukkan UID akaun pelajar supaya rekod dipautkan kepada akaun yang betul.');return;}if(!validateRecordForm(clean))return;
+    setSavingAction(true);setActionError(null);setActionNotice(null);
+    try{await addDoc(collection(db,'itemuRecords'),{...clean,userId:recordForm.userId.trim(),lecturerUid:user.uid,lecturerName:(profile?.displayName||user.displayName||'Admin M-IQ').slice(0,120),status:'dihantar',feedbackExplanation:'',attachments:[],detailedFeedback:'',strengthsReview:'',weaknessesReview:'',improvementSuggestions:'',nextActionGuide:'',feedbackStyle:DEFAULT_TOPIC_STYLE,feedbackByUid:'',feedbackByName:'',studentFollowUpNote:'',studentUnread:true,adminUnread:false,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});setCreatingRecord(false);setActionNotice('Rekod i-TEMU baharu berjaya ditambah.');}
+    catch(err){handleFirestoreError(err,OperationType.CREATE,'itemuRecords');}finally{setSavingAction(false);}
+  };
+
   const handleDelete = async (id: string) => {
     setSavingAction(true);
     try {
@@ -329,6 +371,23 @@ export function AdminAppointmentsPanel({
         </div>
       </section>
 
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-xs text-slate-600">Pengurusan rekod i-TEMU oleh pentadbir.</p>
+        <button type="button" onClick={startCreateRecord} className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#4C1D95] text-white text-xs font-bold"><Plus className="w-4 h-4"/> Tambah Rekod</button>
+      </div>
+      {creatingRecord&&<section className="rounded-xl bg-white border border-violet-200 p-5 space-y-4">
+        <div className="flex justify-between"><h2 className="text-sm font-bold text-[#4C1D95]">Tambah Rekod i-TEMU</h2><button type="button" onClick={()=>setCreatingRecord(false)}><X className="w-4 h-4"/></button></div>
+        <p className="text-xs text-amber-700">UID akaun pelajar diperlukan supaya rekod dipautkan kepada akaun pelajar yang betul.</p>
+        <div className="grid sm:grid-cols-2 gap-3">
+          {([['userId','UID Akaun Pelajar *'],['studentName','Nama Pelajar *'],['studentRegNo','No. Pendaftaran'],['program','Program Pengajian'],['studentClass','Kelas *'],['studentEmail','E-mel Pelajar'],['courseCode','Kod Kursus *'],['courseName','Nama Kursus *'],['assignmentTitle','Tajuk Tugasan *'],['targetSubmissionDate','Tarikh Sasaran']] as const).map(([field,label])=><label key={field} className="text-xs font-semibold space-y-1">{label}<input type={field==='targetSubmissionDate'?'date':'text'} value={recordForm[field]} onChange={e=>setRecordField(field,e.target.value)} className="w-full px-3 py-2.5 rounded-lg border text-sm font-normal"/></label>)}
+          <label className="text-xs font-semibold space-y-1">Jenis Tugasan<select value={recordForm.assignmentType} onChange={e=>setRecordField('assignmentType',e.target.value)} className="w-full px-3 py-2.5 rounded-lg border bg-white text-sm font-normal"><option value="tugasan_individu">Tugasan Individu</option><option value="tugasan_berkumpulan">Tugasan Berkumpulan</option><option value="projek">Projek</option><option value="pembentangan">Pembentangan</option><option value="laporan">Laporan</option><option value="kajian_penyelidikan">Kajian atau Penyelidikan</option><option value="lain_lain">Lain-lain</option></select></label>
+          {recordForm.assignmentType==='lain_lain'&&<label className="text-xs font-semibold space-y-1">Nyatakan Jenis Tugasan<input value={recordForm.assignmentTypeOther} onChange={e=>setRecordField('assignmentTypeOther',e.target.value)} className="w-full px-3 py-2.5 rounded-lg border text-sm"/></label>}
+          <label className="sm:col-span-2 text-xs font-semibold space-y-1">Bahagian Tugasan Yang Dirujuk *<input value={recordForm.guidanceArea} onChange={e=>setRecordField('guidanceArea',e.target.value)} className="w-full px-3 py-2.5 rounded-lg border text-sm"/></label>
+          <label className="sm:col-span-2 text-xs font-semibold space-y-1">Soalan / Masalah Berkaitan Tugasan *<textarea rows={4} value={recordForm.questionOrIssue} onChange={e=>setRecordField('questionOrIssue',e.target.value)} className="w-full px-3 py-2.5 rounded-lg border text-sm"/></label>
+        </div>
+        {actionError&&<p className="text-xs text-red-700">{actionError}</p>}
+        <div className="flex justify-end gap-2"><button type="button" onClick={()=>setCreatingRecord(false)} className="px-4 py-2 border rounded-lg text-xs">Batal</button><button type="button" disabled={savingAction} onClick={handleCreateRecord} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#4C1D95] text-white text-xs font-bold"><Save className="w-4 h-4"/>{savingAction?'Menyimpan...':'Simpan Rekod'}</button></div>
+      </section>}
       {/* Search & Filter Toolbar */}
       <section className="rounded-xl bg-white border border-slate-200 p-4 flex flex-col lg:flex-row lg:items-center gap-3">
         <div className="relative flex-1">
@@ -485,9 +544,10 @@ export function AdminAppointmentsPanel({
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
+                  <button type="button" onClick={()=>startEditRecord(selectedRecord)} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-violet-200 text-xs font-semibold text-[#4C1D95]"><Pencil className="w-3.5 h-3.5"/> Edit Maklumat</button>
                   <button
                     type="button"
-                    onClick={() => setPreviewRecord(selectedRecord)}
+                    onClick={() => setPreviewRecord(selectedRecord)
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-[#0F172A] hover:border-[#4C1D95]/50 whitespace-nowrap"
                   >
                     <Eye className="w-3.5 h-3.5 text-[#4C1D95]" />
@@ -535,6 +595,18 @@ export function AdminAppointmentsPanel({
                 </div>
               </div>
 
+              {editingRecord&&<section className="rounded-xl border border-violet-200 bg-violet-50/40 p-4 space-y-3">
+                <h4 className="text-sm font-bold text-[#4C1D95]">Kemaskini Maklumat Rekod</h4>
+                <div className="grid sm:grid-cols-2 gap-3">
+                  {([['studentName','Nama Pelajar *'],['studentRegNo','No. Pendaftaran'],['program','Program Pengajian'],['studentClass','Kelas *'],['studentEmail','E-mel Pelajar'],['courseCode','Kod Kursus *'],['courseName','Nama Kursus *'],['assignmentTitle','Tajuk Tugasan *'],['targetSubmissionDate','Tarikh Sasaran']] as const).map(([field,label])=><label key={field} className="text-xs font-semibold space-y-1">{label}<input type={field==='targetSubmissionDate'?'date':'text'} value={recordForm[field]} onChange={e=>setRecordField(field,e.target.value)} className="w-full px-3 py-2 rounded-lg border bg-white text-sm font-normal"/></label>)}
+                  <label className="text-xs font-semibold space-y-1">Jenis Tugasan<select value={recordForm.assignmentType} onChange={e=>setRecordField('assignmentType',e.target.value)} className="w-full px-3 py-2 rounded-lg border bg-white text-sm"><option value="tugasan_individu">Tugasan Individu</option><option value="tugasan_berkumpulan">Tugasan Berkumpulan</option><option value="projek">Projek</option><option value="pembentangan">Pembentangan</option><option value="laporan">Laporan</option><option value="kajian_penyelidikan">Kajian atau Penyelidikan</option><option value="lain_lain">Lain-lain</option></select></label>
+                  {recordForm.assignmentType==='lain_lain'&&<label className="text-xs font-semibold space-y-1">Nyatakan Jenis Tugasan<input value={recordForm.assignmentTypeOther} onChange={e=>setRecordField('assignmentTypeOther',e.target.value)} className="w-full px-3 py-2 rounded-lg border bg-white text-sm"/></label>}
+                  <label className="sm:col-span-2 text-xs font-semibold space-y-1">Bahagian Tugasan Yang Dirujuk *<input value={recordForm.guidanceArea} onChange={e=>setRecordField('guidanceArea',e.target.value)} className="w-full px-3 py-2 rounded-lg border bg-white text-sm"/></label>
+                  <label className="sm:col-span-2 text-xs font-semibold space-y-1">Soalan / Masalah Berkaitan Tugasan *<textarea rows={4} value={recordForm.questionOrIssue} onChange={e=>setRecordField('questionOrIssue',e.target.value)} className="w-full px-3 py-2 rounded-lg border bg-white text-sm"/></label>
+                </div>
+                {actionError&&<p className="text-xs text-red-700">{actionError}</p>}
+                <div className="flex justify-end gap-2"><button type="button" onClick={()=>setEditingRecord(false)} className="px-4 py-2 border rounded-lg bg-white text-xs">Batal</button><button type="button" disabled={savingAction} onClick={handleSaveRecordDetails} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#4C1D95] text-white text-xs font-bold"><Save className="w-4 h-4"/>{savingAction?'Menyimpan...':'Simpan Kemaskini'}</button></div>
+              </section>}
               {/* Complete Student, Course & Referred Section Summary */}
               <div className="grid sm:grid-cols-2 gap-3 p-4 rounded-xl bg-[#F8F9FC] border border-slate-200 text-xs">
                 <div>
