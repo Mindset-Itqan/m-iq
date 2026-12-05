@@ -1024,6 +1024,41 @@ service cloud.firestore {
         (canAccessApp() && existing().userId == request.auth.uid && existing().status == 'dihantar')
       );
     }
+    // i-TEMU academic discussion messages and draft attachments
+    match /itemuDiscussions/{messageId} {
+      allow get: if isValidId(messageId) && canAccessApp()
+        && (isAdmin() || existing().userId == request.auth.uid);
+      allow list: if canAccessApp()
+        && (isAdmin() || existing().userId == request.auth.uid);
+      allow create: if canAccessApp()
+        && isValidId(messageId)
+        && incoming().keys().hasAll([
+          'threadId','userId','senderUid','senderName','senderRole','courseCode',
+          'assignmentTitle','message','fileUrl','fileName','storagePath','createdAt'
+        ])
+        && incoming().keys().hasOnly([
+          'threadId','userId','senderUid','senderName','senderRole','courseCode',
+          'assignmentTitle','message','fileUrl','fileName','storagePath','createdAt'
+        ])
+        && incoming().threadId is string && incoming().threadId.size() <= 160
+        && incoming().userId is string && incoming().userId.size() <= 128
+        && incoming().senderUid == request.auth.uid
+        && incoming().senderName is string && incoming().senderName.size() <= 120
+        && incoming().senderRole in ['student','admin']
+        && incoming().courseCode is string && incoming().courseCode.size() <= 60
+        && incoming().assignmentTitle is string && incoming().assignmentTitle.size() <= 200
+        && incoming().message is string && incoming().message.size() >= 1 && incoming().message.size() <= 5000
+        && incoming().fileUrl is string && incoming().fileUrl.size() <= 1000
+        && incoming().fileName is string && incoming().fileName.size() <= 200
+        && incoming().storagePath is string && incoming().storagePath.size() <= 300
+        && incoming().createdAt == request.time
+        && (
+          (incoming().senderRole == 'student' && incoming().userId == request.auth.uid && !isAdmin())
+          || (incoming().senderRole == 'admin' && isAdmin())
+        );
+      allow update, delete: if isAdmin() && isValidId(messageId);
+    }
+
     // i-TEMU official final assignment submissions
     match /itemuSubmissions/{submissionId} {
       allow get: if isValidId(submissionId) && canAccessApp()
