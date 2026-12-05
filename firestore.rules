@@ -1024,6 +1024,53 @@ service cloud.firestore {
         (canAccessApp() && existing().userId == request.auth.uid && existing().status == 'dihantar')
       );
     }
+    // i-TEMU official final assignment submissions
+    match /itemuSubmissions/{submissionId} {
+      allow get: if isValidId(submissionId) && canAccessApp()
+        && (isAdmin() || existing().userId == request.auth.uid);
+      allow list: if canAccessApp()
+        && (isAdmin() || existing().userId == request.auth.uid);
+      allow create: if canAccessApp()
+        && isValidId(submissionId)
+        && incoming().keys().hasAll([
+          'userId','studentName','studentClass','studentRegNo','assignmentId','assignmentTitle',
+          'courseCode','courseName','fileName','fileUrl','storagePath','note','status',
+          'lecturerFeedback','createdAt','updatedAt'
+        ])
+        && incoming().keys().hasOnly([
+          'userId','studentName','studentClass','studentRegNo','assignmentId','assignmentTitle',
+          'courseCode','courseName','fileName','fileUrl','storagePath','note','status',
+          'lecturerFeedback','createdAt','updatedAt'
+        ])
+        && incoming().userId == request.auth.uid
+        && incoming().studentName is string && incoming().studentName.size() <= 120
+        && incoming().studentClass is string && incoming().studentClass.size() <= 120
+        && incoming().studentRegNo is string && incoming().studentRegNo.size() <= 60
+        && incoming().assignmentId is string && incoming().assignmentId.size() <= 128
+        && incoming().assignmentTitle is string && incoming().assignmentTitle.size() <= 200
+        && incoming().courseCode is string && incoming().courseCode.size() <= 60
+        && incoming().courseName is string && incoming().courseName.size() <= 160
+        && incoming().fileName is string && incoming().fileName.size() <= 200
+        && incoming().fileUrl is string && incoming().fileUrl.size() <= 1000
+        && incoming().storagePath is string && incoming().storagePath.size() <= 300
+        && incoming().note is string && incoming().note.size() <= 2000
+        && incoming().status == 'dihantar'
+        && incoming().lecturerFeedback == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if canAccessApp() && isValidId(submissionId)
+        && isAdmin()
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'status','lecturerFeedback','reviewedBy','updatedAt'
+        ])
+        && incoming().status in ['disemak','perlu_pindaan']
+        && incoming().lecturerFeedback is string
+        && incoming().lecturerFeedback.size() <= 2000
+        && incoming().reviewedBy == request.auth.uid
+        && incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(submissionId);
+    }
+
     // i-TEMU group topic registration
     match /groupCourses/{courseId} {
       allow read: if canAccessApp();
