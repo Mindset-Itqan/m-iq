@@ -137,9 +137,10 @@ service cloud.firestore {
 
     function isValidResource(data) {
       return data.keys().hasAll(['title', 'description', 'moduleId', 'resourceType', 'url', 'fileName', 'storagePath', 'status', 'uploadedBy', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['title', 'description', 'moduleId', 'category', 'courseCode', 'courseName', 'targetClasses', 'resourceType', 'url', 'fileName', 'storagePath', 'status', 'uploadedBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['title', 'description', 'content', 'moduleId', 'category', 'courseCode', 'courseName', 'targetClasses', 'resourceType', 'url', 'fileName', 'storagePath', 'status', 'uploadedBy', 'createdAt', 'updatedAt'])
         && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
         && data.description is string && data.description.size() <= 500
+        && (!('content' in data) || (data.content is string && data.content.size() <= 20000))
         && data.moduleId is string && data.moduleId.size() <= 128
         && (!('category' in data) || data.category in ['course_outline', 'nota', 'rujukan', 'tugasan', 'lain'])
         && (!('courseCode' in data) || (data.courseCode is string && data.courseCode.size() <= 40))
