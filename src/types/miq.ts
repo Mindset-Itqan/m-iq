@@ -425,6 +425,11 @@ export type ITemuAssignmentType =
   | 'pembentangan'
   | 'laporan'
   | 'kajian_penyelidikan'
+  | 'portfolio'
+  | 'tunjuk_cara_1'
+  | 'tunjuk_cara_2'
+  | 'tugasan_berdasarkan_masalah_1'
+  | 'tugasan_berdasarkan_masalah_2'
   | 'lain_lain';
 
 export const ITEMU_ASSIGNMENT_TYPE_LABELS: Record<ITemuAssignmentType, string> = {
@@ -434,6 +439,11 @@ export const ITEMU_ASSIGNMENT_TYPE_LABELS: Record<ITemuAssignmentType, string> =
   pembentangan: 'Pembentangan',
   laporan: 'Laporan',
   kajian_penyelidikan: 'Kajian atau Penyelidikan',
+  portfolio: 'Portfolio',
+  tunjuk_cara_1: 'Tunjuk Cara 1',
+  tunjuk_cara_2: 'Tunjuk Cara 2',
+  tugasan_berdasarkan_masalah_1: 'Tugasan Berdasarkan Masalah 1',
+  tugasan_berdasarkan_masalah_2: 'Tugasan Berdasarkan Masalah 2',
   lain_lain: 'Lain-lain',
 };
 
