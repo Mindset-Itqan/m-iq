@@ -1,0 +1,20 @@
+{
+  "id": "./",
+  "name": "M-IQ (Mindset Itqan)",
+  "short_name": "M-IQ",
+  "description": "Membina Minda Itqan, Membudayakan Kualiti dalam Tindakan.",
+  "lang": "ms",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#21003D",
+  "theme_color": "#3B0764",
+  "icons": [
+    {
+      "src": "./icons/m-iq-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
