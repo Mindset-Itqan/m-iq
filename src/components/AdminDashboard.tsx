@@ -29,6 +29,7 @@ import type {
   TopicContent,
 } from '../types/miq';
 import { AdminAppointmentsPanel } from './admin/AdminAppointmentsPanel';
+import { AdminNotificationsPanel } from './admin/AdminNotificationsPanel';
 import { AdminCatalogPanel } from './admin/AdminCatalogPanel';
 import { AdminCommunityPanel } from './admin/AdminCommunityPanel';
 import {
@@ -46,6 +47,7 @@ export type AdminTabKey =
   | 'resources'
   | 'instruments'
   | 'appointments'
+  | 'notifications'
   | 'community';
 
 interface AdminDashboardProps {
@@ -162,6 +164,7 @@ export function AdminDashboard({
       icon: CalendarCheck2,
       count: unreadAppointmentsCount,
     },
+    { key: 'notifications', label: 'Notifikasi Pentadbir', icon: MessageSquare },
     { key: 'community', label: 'Maklum Balas & Akses', icon: MessageSquare },
   ];
 
@@ -337,6 +340,8 @@ export function AdminDashboard({
       {activeTab === 'appointments' && (
         <AdminAppointmentsPanel records={itemuRecords} lecturers={lecturers} />
       )}
+
+      {activeTab === 'notifications' && <AdminNotificationsPanel itemuRecords={itemuRecords} />}
 
       {activeTab === 'community' && (
         <AdminCommunityPanel

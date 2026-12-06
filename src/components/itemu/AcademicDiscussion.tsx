@@ -47,7 +47,7 @@ export function AcademicDiscussion() {
         senderRole:isAdmin?'admin':'student',
         courseCode:'UMUM',
         assignmentTitle:'Perbincangan Umum',
-        message:message.trim().slice(0,5000),fileUrl:uploaded.url,fileName:uploaded.fileName,storagePath:uploaded.storagePath,
+        message:message.trim().slice(0,5000),fileUrl:uploaded.url,fileName:uploaded.fileName,storagePath:uploaded.storagePath,adminRead:false,
         createdAt:serverTimestamp()
       });
       setThreadId(currentThread);setMessage('');setFile(null);setNotice('Mesej berjaya dihantar.');

@@ -1035,11 +1035,11 @@ service cloud.firestore {
         && isValidId(messageId)
         && incoming().keys().hasAll([
           'threadId','userId','senderUid','senderName','senderRole','courseCode',
-          'assignmentTitle','message','fileUrl','fileName','storagePath','createdAt'
+          'assignmentTitle','message','fileUrl','fileName','storagePath','adminRead','createdAt'
         ])
         && incoming().keys().hasOnly([
           'threadId','userId','senderUid','senderName','senderRole','courseCode',
-          'assignmentTitle','message','fileUrl','fileName','storagePath','createdAt'
+          'assignmentTitle','message','fileUrl','fileName','storagePath','adminRead','createdAt'
         ])
         && incoming().threadId is string && incoming().threadId.size() <= 160
         && incoming().userId is string && incoming().userId.size() <= 128
@@ -1052,12 +1052,16 @@ service cloud.firestore {
         && incoming().fileUrl is string && incoming().fileUrl.size() <= 1000
         && incoming().fileName is string && incoming().fileName.size() <= 200
         && incoming().storagePath is string && incoming().storagePath.size() <= 300
+        && incoming().adminRead == false
         && incoming().createdAt == request.time
         && (
           (incoming().senderRole == 'student' && incoming().userId == request.auth.uid && !isAdmin())
           || (incoming().senderRole == 'admin' && isAdmin())
         );
-      allow update, delete: if isAdmin() && isValidId(messageId);
+      allow update: if isAdmin() && isValidId(messageId)
+        && incoming().diff(existing()).affectedKeys().hasOnly(['adminRead'])
+        && incoming().adminRead is bool;
+      allow delete: if isAdmin() && isValidId(messageId);
     }
 
     // i-TEMU official final assignment submissions
