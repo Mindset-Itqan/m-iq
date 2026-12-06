@@ -803,6 +803,25 @@ service cloud.firestore {
     }
 
     // Student Learning Activity History (Immutable log per user)
+    // Game Zone attempts: students may submit only their own completed attempt; admins may review all records.
+    match /gameAttempts/{attemptId} {
+      allow get, list: if isAdmin();
+      allow create: if canAccessApp()
+        && isValidId(attemptId)
+        && incoming().keys().hasAll(['userId', 'userName', 'className', 'gameId', 'gameTitle', 'score', 'totalQuestions', 'answers', 'completedAt'])
+        && incoming().keys().hasOnly(['userId', 'userName', 'className', 'gameId', 'gameTitle', 'score', 'totalQuestions', 'answers', 'completedAt'])
+        && incoming().userId == request.auth.uid
+        && incoming().userName is string && incoming().userName.size() <= 120
+        && incoming().className is string && incoming().className.size() <= 120
+        && incoming().gameId == 'topik1-misi-acuan-malaysia'
+        && incoming().gameTitle is string && incoming().gameTitle.size() <= 160
+        && incoming().score is int && incoming().score >= 0 && incoming().score <= 10
+        && incoming().totalQuestions == 10
+        && incoming().answers is list && incoming().answers.size() == 10
+        && incoming().completedAt == request.time;
+      allow update, delete: if isAdmin();
+    }
+
     match /studentActivities/{activityId} {
       allow get: if isValidId(activityId) && canAccessApp() && (existing().userId == request.auth.uid || isAdmin());
       allow list: if canAccessApp() && (existing().userId == request.auth.uid || isAdmin());
