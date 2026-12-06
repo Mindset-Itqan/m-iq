@@ -241,7 +241,7 @@ export function AdminResourcesPanel({ modules, resources }: AdminResourcesPanelP
           </label>
           <label className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-slate-200 text-xs font-semibold text-[#0F172A] hover:bg-slate-50 cursor-pointer">
             <Upload className="w-3.5 h-3.5 text-[#4C1D95]" />
-            <span>{uploading ? `Memuat naik ${uploadPct}%` : 'Pilih Fail ke Google Drive (maksimum 8 MB)'}</span>
+            <span>{uploading ? `Memuat naik ${uploadPct}%` : 'Pilih Fail ke Google Drive (maksimum 15 MB)'}</span>
             <input
               type="file"
               accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,image/*"
