@@ -177,15 +177,6 @@ export function NavigationSidebar({
         <div className="px-3 pb-1.5 text-[11px] font-semibold text-slate-400 tracking-wide">
           Navigasi Utama
         </div>
-        <button
-          type="button"
-          onClick={() => { onToggleAdminMode(false); onSelectSlug('game-zone'); onCloseMobile(); }}
-          className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left text-sm transition-colors ${!adminMode && activeSlug === 'game-zone' ? 'bg-[#4C1D95] text-white font-semibold' : 'text-slate-300 hover:bg-slate-800/70 hover:text-white font-medium'}`}
-        >
-          <Gamepad2 className="w-4 h-4 shrink-0 text-[#E6C76B]" />
-          <span>GAME ZONE</span>
-          <span className="ml-auto text-[10px] text-[#E6C76B]">BAHARU</span>
-        </button>
         {visibleModules.map((mod) => {
           const Icon = getModuleIcon(mod.slug, mod.sectionType);
           const isReflection =
@@ -251,6 +242,17 @@ export function NavigationSidebar({
                 </span>
               )}
             </button>
+            {isAppointment && (
+              <button
+                type="button"
+                onClick={() => { onToggleAdminMode(false); onSelectSlug('game-zone'); onCloseMobile(); }}
+                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left text-sm transition-colors ${!adminMode && activeSlug === 'game-zone' ? 'bg-[#4C1D95] text-white font-semibold' : 'text-slate-300 hover:bg-slate-800/70 hover:text-white font-medium'}`}
+              >
+                <Gamepad2 className="w-4 h-4 shrink-0 text-[#E6C76B]" />
+                <span>GAME ZONE</span>
+                <span className="ml-auto text-[10px] text-[#E6C76B]">BAHARU</span>
+              </button>
+            )}
           );
         })}
       </nav>
