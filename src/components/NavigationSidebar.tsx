@@ -265,7 +265,7 @@ export function NavigationSidebar({
               {profile?.displayName || 'Pengguna'}
             </div>
             <div className="text-[11px] text-slate-400 truncate">
-              {isAdmin ? 'Pentadbir Sistem' : profile?.program || 'Pelajar'}
+              {isAdmin ? 'Pentadbir Sistem' : 'Politeknik Ungku Omar'}
             </div>
           </div>
         </div>
