@@ -111,7 +111,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             email: profileEmail,
             photoURL: safePhoto,
             role: 'student' as const,
-            program: 'Politeknik Malaysia',
+            program: 'Politeknik Ungku Omar',
             active: true,
             createdAt: serverTimestamp(),
             updatedAt: serverTimestamp(),
@@ -139,7 +139,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             email: profileEmail,
             photoURL: safePhoto,
             role: resolvedAdmin ? 'admin' : 'student',
-            program: 'Politeknik Malaysia',
+            program: 'Politeknik Ungku Omar',
             active: true,
           });
         } else {
@@ -235,7 +235,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const updateProgram = async (program: string) => {
     if (!user) return;
-    const trimmed = program.trim().slice(0, 120) || 'Politeknik Malaysia';
+    const trimmed = program.trim().slice(0, 120) || 'Politeknik Ungku Omar';
     const userRef = doc(db, 'users', user.uid);
     try {
       await updateDoc(userRef, {
