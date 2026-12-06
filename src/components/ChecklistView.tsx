@@ -100,7 +100,26 @@ export function ChecklistView({
       addLine(category, 11, true);
       for (const item of catItems) {
         const checked = checkedIds.includes(item.id);
-        addLine(`${checked ? '[X]' : '[ ]'} ${item.title}`, 10);
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(10);
+        const titleLines = doc.splitTextToSize(item.title, maxWidth - 7);
+        if (y + titleLines.length * 5 > 280) {
+          doc.addPage();
+          y = 18;
+        }
+        // Lukis kotak dan tanda semak secara grafik supaya simbol dipaparkan dengan konsisten dalam PDF.
+        doc.setDrawColor(70, 70, 70);
+        doc.setLineWidth(0.35);
+        doc.rect(margin, y - 3.2, 3.2, 3.2);
+        if (checked) {
+          doc.setDrawColor(22, 101, 52);
+          doc.setLineWidth(0.7);
+          doc.line(margin + 0.6, y - 1.5, margin + 1.35, y - 0.65);
+          doc.line(margin + 1.35, y - 0.65, margin + 2.75, y - 2.65);
+        }
+        doc.setTextColor(40, 40, 40);
+        doc.text(titleLines, margin + 6, y);
+        y += titleLines.length * 5 + 2;
         if (item.description) {
           doc.setTextColor(90, 90, 90);
           addLine(item.description, 8);
@@ -110,7 +129,7 @@ export function ChecklistView({
       y += 2;
     }
 
-    addLine('Catatan: Tanda [X] menunjukkan amalan yang telah dilaksanakan.', 8);
+    addLine('Catatan: Kotak bertanda menunjukkan amalan yang telah dilaksanakan.', 8);
     const safeName = (studentName.trim() || 'Pelajar').replace(/[^a-zA-Z0-9_-]+/g, '_');
     doc.save(`Instrumen_Semakan_Itqan_${safeName}.pdf`);
   };
