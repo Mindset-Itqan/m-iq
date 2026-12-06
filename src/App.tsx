@@ -209,8 +209,6 @@ function MiqWorkspace() {
               topics={topics}
               resources={resources}
               checklistItems={checklistItems}
-              selfAssessmentItems={selfAssessmentItems}
-              assessmentConfig={assessmentConfig}
               rubricCriteria={rubricCriteria}
               feedbackList={feedbackList}
               reflections={reflections}
@@ -246,7 +244,6 @@ function MiqWorkspace() {
               assessmentConfig={assessmentConfig}
               progress={progress}
               onToggleItem={toggleChecklistItem}
-              onSubmitSelfAssessment={submitSelfAssessment}
               onOpenAdminChecklist={(sub) =>
                 openAdminEditor('instruments', undefined, undefined, sub || 'checklist')
               }
