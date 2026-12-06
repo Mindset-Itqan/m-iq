@@ -122,7 +122,7 @@ export function validateUploadFile(file: File, kind: 'image' | 'document' | 'any
 }
 
 const GOOGLE_DRIVE_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbxqT85_x6Y97DHuJUfIFHSV-7a0fwHh9vUPvHGBT5V8kNOL3o2BYCqIvmSeI3Saw0JRfA/exec';
-const GOOGLE_DRIVE_MAX_FILE_SIZE = 8 * 1024 * 1024;
+const GOOGLE_DRIVE_MAX_FILE_SIZE = 15 * 1024 * 1024;
 
 async function postToGoogleDrive(payload: Record<string, unknown>): Promise<Record<string, unknown>> {
   const response = await fetch(GOOGLE_DRIVE_WEB_APP_URL, {
@@ -169,7 +169,7 @@ export async function uploadResourceToGoogleDrive(
   onProgress?: (percent: number) => void
 ): Promise<UploadResult> {
   if (file.size > GOOGLE_DRIVE_MAX_FILE_SIZE) {
-    throw new Error('Saiz fail maksimum untuk Google Drive ialah 8 MB.');
+    throw new Error('Saiz fail maksimum untuk Google Drive ialah 15 MB.');
   }
   const currentUser = auth.currentUser;
   if (!currentUser) throw new Error('Sesi log masuk tamat. Sila log masuk semula.');
