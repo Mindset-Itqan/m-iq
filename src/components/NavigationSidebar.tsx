@@ -185,8 +185,8 @@ export function NavigationSidebar({
             mod.slug === 'i-temu-pensyarah' || mod.sectionType === 'appointment';
           const isActive = !adminMode && activeSlug === mod.slug;
           return (
+            <div key={mod.id} className="contents">
             <button
-              key={mod.id}
               type="button"
               onClick={() => {
                 onToggleAdminMode(false);
@@ -253,6 +253,7 @@ export function NavigationSidebar({
                 <span className="ml-auto text-[10px] text-[#E6C76B]">BAHARU</span>
               </button>
             )}
+            </div>
           );
         })}
       </nav>
