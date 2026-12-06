@@ -209,6 +209,8 @@ function MiqWorkspace() {
               topics={topics}
               resources={resources}
               checklistItems={checklistItems}
+              selfAssessmentItems={selfAssessmentItems}
+              assessmentConfig={assessmentConfig}
               rubricCriteria={rubricCriteria}
               feedbackList={feedbackList}
               reflections={reflections}
@@ -240,8 +242,6 @@ function MiqWorkspace() {
             activeModule.slug === 'instrumen-penilaian-kendiri' ? (
             <ChecklistView
               items={checklistItems}
-              selfAssessmentItems={selfAssessmentItems}
-              assessmentConfig={assessmentConfig}
               progress={progress}
               onToggleItem={toggleChecklistItem}
               onOpenAdminChecklist={(sub) =>
