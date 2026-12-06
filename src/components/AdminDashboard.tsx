@@ -4,6 +4,7 @@ import {
   CheckSquare,
   FileText,
   FolderOpen,
+  Gamepad2,
   Layers,
   MessageSquare,
   RefreshCw,
@@ -39,6 +40,7 @@ import {
 import { AdminModulesPanel } from './admin/AdminModulesPanel';
 import { AdminResourcesPanel } from './admin/AdminResourcesPanel';
 import { AdminTopicsPanel } from './admin/AdminTopicsPanel';
+import { AdminGameZonePanel } from './admin/AdminGameZonePanel';
 
 export type AdminTabKey =
   | 'modules'
@@ -48,7 +50,8 @@ export type AdminTabKey =
   | 'instruments'
   | 'appointments'
   | 'notifications'
-  | 'community';
+  | 'community'
+  | 'games';
 
 interface AdminDashboardProps {
   modules: LearningModule[];
@@ -166,6 +169,7 @@ export function AdminDashboard({
     },
     { key: 'notifications', label: 'Notifikasi Pentadbir', icon: MessageSquare },
     { key: 'community', label: 'Maklum Balas & Akses', icon: MessageSquare },
+    { key: 'games', label: 'Pemantauan GAME ZONE', icon: Gamepad2 },
   ];
 
   return (
@@ -342,6 +346,8 @@ export function AdminDashboard({
       )}
 
       {activeTab === 'notifications' && <AdminNotificationsPanel itemuRecords={itemuRecords} />}
+
+      {activeTab === 'games' && <AdminGameZonePanel />}
 
       {activeTab === 'community' && (
         <AdminCommunityPanel
