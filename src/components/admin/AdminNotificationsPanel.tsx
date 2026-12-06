@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { collection, doc, onSnapshot, updateDoc } from 'firebase/firestore';
+import { collection, doc, onSnapshot, serverTimestamp, updateDoc } from 'firebase/firestore';
 import { Bell, CheckCheck, MessageSquare, ClipboardList } from 'lucide-react';
 import { db } from '../../lib/firebase';
 import { useAuth } from '../../context/AuthContext';
@@ -42,7 +42,7 @@ export function AdminNotificationsPanel({ itemuRecords }: Props) {
     catch (err) { setError(err instanceof Error ? err.message : 'Status notifikasi gagal dikemas kini.'); }
   };
   const markItemuRead = async (id: string) => {
-    try { await updateDoc(doc(db, 'itemuRecords', id), { adminUnread: false, updatedAt: new Date() }); }
+    try { await updateDoc(doc(db, 'itemuRecords', id), { adminUnread: false, updatedAt: serverTimestamp() }); }
     catch (err) { setError(err instanceof Error ? err.message : 'Status i-TEMU gagal dikemas kini.'); }
   };
 
