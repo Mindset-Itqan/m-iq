@@ -7,6 +7,7 @@ import { ChecklistView } from './components/ChecklistView';
 import { DashboardView } from './components/DashboardView';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { FeedbackView } from './components/FeedbackView';
+import { GameZoneView } from './components/GameZoneView';
 import { ModuleLearningView } from './components/ModuleLearningView';
 import { NavigationSidebar } from './components/NavigationSidebar';
 import { ReflectionView } from './components/ReflectionView';
@@ -223,6 +224,8 @@ function MiqWorkspace() {
               initialTopicId={adminTopicId}
               initialInstrumentSubTab={adminInstrumentSubTab}
             />
+          ) : activeSlug === 'game-zone' ? (
+            <GameZoneView />
           ) : activeModule.sectionType === 'dashboard' || activeModule.slug === 'dashboard' ? (
             <DashboardView
               modules={modules}
