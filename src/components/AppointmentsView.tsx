@@ -125,14 +125,13 @@ export function AppointmentsView({
     );
   }, [profile?.className]);
 
-  const matchingGroupRegistrations = useMemo(() => {
-    const currentName = (profile?.displayName || user?.displayName || studentName).trim().toLocaleLowerCase('ms');
-    return myGroupRegistrations.filter((item) =>
-      item.leaderUid === user?.uid ||
-      item.members?.some((name) => name.trim().toLocaleLowerCase('ms') === currentName) ||
-      item.memberDetails?.some((member) => member.name.trim().toLocaleLowerCase('ms') === currentName)
-    );
-  }, [myGroupRegistrations, profile?.displayName, user?.displayName, user?.uid, studentName]);
+  // Paparkan semua pendaftaran kumpulan bagi kelas pelajar.
+  // Padanan nama/UID sahaja boleh menyembunyikan kumpulan apabila nama akaun
+  // berbeza daripada nama yang dimasukkan semasa pendaftaran kumpulan.
+  const matchingGroupRegistrations = useMemo(
+    () => myGroupRegistrations,
+    [myGroupRegistrations]
+  );
 
   const selectedGroupRegistration = matchingGroupRegistrations.find((item) => item.id === selectedGroupRegistrationId);
 
