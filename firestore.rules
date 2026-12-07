@@ -503,6 +503,12 @@ service cloud.firestore {
         && data.courseCode is string && data.courseCode.size() >= 1 && data.courseCode.size() <= 40
         && data.courseName is string && data.courseName.size() >= 1 && data.courseName.size() <= 160
         && data.assignmentTitle is string && data.assignmentTitle.size() >= 1 && data.assignmentTitle.size() <= 200
+        && (!('groupRegistrationId' in data) || (data.groupRegistrationId is string && data.groupRegistrationId.size() <= 128))
+        && (!('groupMembers' in data) || (
+          data.groupMembers is list
+          && data.groupMembers.size() <= 10
+          && (data.groupMembers.size() == 0 || (data.groupMembers[0] is string && data.groupMembers[0].size() <= 120))
+        ))
         && data.assignmentType in ['tugasan_individu', 'tugasan_berkumpulan', 'projek', 'pembentangan', 'laporan', 'kajian_penyelidikan', 'lain_lain']
         && data.assignmentTypeOther is string && data.assignmentTypeOther.size() <= 120
         && data.targetSubmissionDate is string && data.targetSubmissionDate.size() <= 20
