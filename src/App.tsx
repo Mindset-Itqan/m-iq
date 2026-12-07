@@ -37,6 +37,7 @@ function MiqWorkspace() {
     lecturerDirectory,
     itemuRecords,
     loading,
+    loadingError,
     toggleTopicCompleted,
     toggleChecklistItem,
     submitSelfAssessment,
@@ -202,6 +203,12 @@ function MiqWorkspace() {
           {loading ? (
             <div className="rounded-xl bg-white border border-slate-200 p-10 text-center text-sm text-slate-500">
               Memuatkan data pembelajaran daripada Cloud Firestore...
+            </div>
+          ) : loadingError ? (
+            <div className="rounded-xl bg-white border border-amber-200 p-6 text-sm text-slate-700" role="alert">
+              <h2 className="font-semibold text-amber-800 mb-2">Sebahagian data M-IQ gagal dimuatkan</h2>
+              <p className="mb-3">{loadingError}</p>
+              <p>Sila muat semula halaman. Jika masalah berterusan, maklumkan mesej ini kepada pentadbir.</p>
             </div>
           ) : adminMode && isAdmin ? (
             <AdminDashboard
