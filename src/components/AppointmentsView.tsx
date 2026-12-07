@@ -2,6 +2,8 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   addDoc,
   collection,
+  query,
+  where,
   onSnapshot,
   deleteDoc,
   doc,
@@ -103,6 +105,36 @@ export function AppointmentsView({
   );
   const [studentClass, setStudentClass] = useState(latestProfileMeta?.studentClass || profile?.className || '');
   const [classOptions, setClassOptions] = useState<{ id: string; name: string }[]>([]);
+  const [myGroupRegistrations, setMyGroupRegistrations] = useState<Array<{
+    id: string; courseCode: string; courseName: string; assignmentTitle: string;
+    className: string; topic: string; leaderUid: string; leaderName: string;
+    members: string[]; memberDetails?: Array<{ name: string; registrationNo: string }>;
+  }>>([]);
+  const [selectedGroupRegistrationId, setSelectedGroupRegistrationId] = useState('');
+
+  useEffect(() => {
+    if (!profile?.className) { setMyGroupRegistrations([]); return; }
+    return onSnapshot(
+      query(collection(db, 'groupRegistrations'), where('className', '==', profile.className)),
+      (snap) => setMyGroupRegistrations(snap.docs.map((item) => ({ id: item.id, ...item.data() } as {
+        id: string; courseCode: string; courseName: string; assignmentTitle: string;
+        className: string; topic: string; leaderUid: string; leaderName: string;
+        members: string[]; memberDetails?: Array<{ name: string; registrationNo: string }>;
+      }))),
+      () => setMyGroupRegistrations([])
+    );
+  }, [profile?.className]);
+
+  const matchingGroupRegistrations = useMemo(() => {
+    const currentName = (profile?.displayName || user?.displayName || studentName).trim().toLocaleLowerCase('ms');
+    return myGroupRegistrations.filter((item) =>
+      item.leaderUid === user?.uid ||
+      item.members?.some((name) => name.trim().toLocaleLowerCase('ms') === currentName) ||
+      item.memberDetails?.some((member) => member.name.trim().toLocaleLowerCase('ms') === currentName)
+    );
+  }, [myGroupRegistrations, profile?.displayName, user?.displayName, user?.uid, studentName]);
+
+  const selectedGroupRegistration = matchingGroupRegistrations.find((item) => item.id === selectedGroupRegistrationId);
 
   useEffect(() => {
     return onSnapshot(
@@ -1037,25 +1069,50 @@ export function AppointmentsView({
             <div className="text-xs font-bold text-[#4C1D95]">Maklumat Pelajar</div>
             <div className="grid sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-semibold text-slate-700 mb-1.5">Nama Pelajar *</label>
-                <input type="text" value={studentName} onChange={(e) => setStudentName(e.target.value)} maxLength={120} required placeholder="Nama penuh pelajar" className="w-full px-3 py-2.5 rounded-lg border border-slate-200 text-sm text-[#0F172A] focus:outline-none focus:border-[#4C1D95]" />
+                <label className="block text-sm font-semibold text-slate-700 mb-1.5">Nama Pelajar</label>
+                <input type="text" value={studentName} readOnly className="w-full px-3 py-2.5 rounded-lg border border-slate-200 bg-slate-50 text-sm text-slate-600" />
               </div>
               <div>
-                <label className="block text-sm font-semibold text-slate-700 mb-1.5">Kelas *</label>
-                <input type="text" list="itemu-class-options" value={studentClass} onChange={(e) => setStudentClass(e.target.value)} required maxLength={80} placeholder="Pilih atau taip nama kelas" className="w-full px-3 py-2.5 rounded-lg border border-slate-200 bg-white text-sm text-[#0F172A] focus:outline-none focus:border-[#4C1D95]" />
-                <datalist id="itemu-class-options">{classOptions.map((item) => <option key={item.id} value={item.name} />)}</datalist>
-                {classOptions.length === 0 && <p className="text-xs text-amber-700 mt-1">Tiada kelas aktif tersedia. Sila hubungi pentadbir M-IQ.</p>}
+                <label className="block text-sm font-semibold text-slate-700 mb-1.5">Kelas</label>
+                <input type="text" value={studentClass} readOnly className="w-full px-3 py-2.5 rounded-lg border border-slate-200 bg-slate-50 text-sm text-slate-600" />
               </div>
             </div>
           </section>
           <section className="space-y-4">
             <div className="text-xs font-bold text-[#4C1D95]">Maklumat Kursus &amp; Tugasan</div>
+            {matchingGroupRegistrations.length > 0 && (
+              <div className="space-y-2">
+                <label className="block text-sm font-semibold text-slate-700 mb-1.5">Pilih Tajuk Tugasan Kumpulan Berdaftar</label>
+                <select value={selectedGroupRegistrationId} onChange={(e) => {
+                  const id = e.target.value;
+                  setSelectedGroupRegistrationId(id);
+                  const group = matchingGroupRegistrations.find((item) => item.id === id);
+                  if (group) {
+                    setCourseCode(group.courseCode || '');
+                    setCourseName(group.courseName || '');
+                    setAssignmentTitle(group.assignmentTitle || group.topic || '');
+                    setAssignmentType('tugasan_berkumpulan');
+                    setAssignmentTypeOther('');
+                  }
+                }} className="w-full px-3 py-2.5 rounded-lg border border-slate-200 bg-white text-sm">
+                  <option value="">Pilih tajuk tugasan yang telah didaftarkan</option>
+                  {matchingGroupRegistrations.map((group) => <option key={group.id} value={group.id}>{group.courseCode} · {group.assignmentTitle || group.topic}</option>)}
+                </select>
+                {selectedGroupRegistration && (
+                  <div className="rounded-lg border border-violet-200 bg-violet-50 p-3 space-y-1">
+                    <p className="text-xs font-semibold text-violet-900">Ahli kumpulan yang telah didaftarkan</p>
+                    {(selectedGroupRegistration.memberDetails?.map((member) => member.name) || selectedGroupRegistration.members || []).map((name, index) => <p key={index} className="text-xs text-slate-700">{index + 1}. {name}</p>)}
+                    <p className="text-[11px] text-violet-700">Maklumat kumpulan diambil daripada pendaftaran sedia ada.</p>
+                  </div>
+                )}
+              </div>
+            )}
             <div className="grid sm:grid-cols-2 gap-4">
-              <div><label className="block text-sm font-semibold text-slate-700 mb-1.5">Kod Kursus *</label><input value={courseCode} onChange={e=>setCourseCode(e.target.value)} required maxLength={40} placeholder="Contoh: MPUxxxx" className="w-full px-3 py-2.5 rounded-lg border border-slate-200 text-sm"/></div>
-              <div><label className="block text-sm font-semibold text-slate-700 mb-1.5">Nama Kursus *</label><input value={courseName} onChange={e=>setCourseName(e.target.value)} required maxLength={160} placeholder="Nama kursus" className="w-full px-3 py-2.5 rounded-lg border border-slate-200 text-sm"/></div>
+              <div><label className="block text-sm font-semibold text-slate-700 mb-1.5">Kod Kursus *</label><input value={courseCode} onChange={e=>setCourseCode(e.target.value)} required maxLength={40} readOnly={Boolean(selectedGroupRegistration)} placeholder="Contoh: MPUxxxx" className="w-full px-3 py-2.5 rounded-lg border border-slate-200 text-sm"/></div>
+              <div><label className="block text-sm font-semibold text-slate-700 mb-1.5">Nama Kursus *</label><input value={courseName} onChange={e=>setCourseName(e.target.value)} required maxLength={160} readOnly={Boolean(selectedGroupRegistration)} placeholder="Nama kursus" className="w-full px-3 py-2.5 rounded-lg border border-slate-200 text-sm"/></div>
             </div>
             <div className="grid sm:grid-cols-2 gap-4">
-              <div><label className="block text-sm font-semibold text-slate-700 mb-1.5">Tajuk Tugasan *</label><input value={assignmentTitle} onChange={e=>setAssignmentTitle(e.target.value)} required maxLength={200} placeholder="Tajuk tugasan / projek" className="w-full px-3 py-2.5 rounded-lg border border-slate-200 text-sm"/></div>
+              <div><label className="block text-sm font-semibold text-slate-700 mb-1.5">Tajuk Tugasan *</label><input value={assignmentTitle} onChange={e=>setAssignmentTitle(e.target.value)} required maxLength={200} readOnly={Boolean(selectedGroupRegistration)} placeholder="Tajuk tugasan / projek" className="w-full px-3 py-2.5 rounded-lg border border-slate-200 text-sm"/></div>
               <div><label className="block text-sm font-semibold text-slate-700 mb-1.5">Jenis Tugasan *</label><select value={assignmentType} onChange={e=>setAssignmentType(e.target.value as ITemuAssignmentType)} required className="w-full px-3 py-2.5 rounded-lg border border-slate-200 bg-white text-sm"><option value="tugasan_individu">Tugasan Individu</option><option value="tugasan_berkumpulan">Tugasan Berkumpulan</option><option value="projek">Projek</option><option value="pembentangan">Pembentangan</option><option value="laporan">Laporan</option><option value="kajian_penyelidikan">Kajian atau Penyelidikan</option><option value="portfolio">Portfolio</option><option value="tunjuk_cara_1">Tunjuk Cara 1</option><option value="tunjuk_cara_2">Tunjuk Cara 2</option><option value="tugasan_berdasarkan_masalah_1">Tugasan Berdasarkan Masalah 1</option><option value="tugasan_berdasarkan_masalah_2">Tugasan Berdasarkan Masalah 2</option><option value="lain_lain">Lain-lain</option></select></div>
             </div>
             {assignmentType === 'lain_lain' && <div><label className="block text-sm font-semibold text-slate-700 mb-1.5">Nyatakan Jenis Tugasan *</label><input value={assignmentTypeOther} onChange={e=>setAssignmentTypeOther(e.target.value)} required maxLength={120} className="w-full px-3 py-2.5 rounded-lg border border-slate-200 text-sm"/></div>}
