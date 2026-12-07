@@ -339,6 +339,10 @@ export function AppointmentsView({
         courseCode: cleanCourseCode,
         courseName: cleanCourseName,
         assignmentTitle: cleanAssignmentTitle,
+        groupRegistrationId: selectedGroupRegistration?.id || '',
+        groupMembers: selectedGroupRegistration
+          ? (selectedGroupRegistration.memberDetails?.map((member) => member.name) || selectedGroupRegistration.members || [])
+          : [],
         assignmentType,
         assignmentTypeOther: cleanTypeOther,
         targetSubmissionDate: cleanTargetDate,
@@ -1087,6 +1091,10 @@ export function AppointmentsView({
                   const id = e.target.value;
                   setSelectedGroupRegistrationId(id);
                   const group = matchingGroupRegistrations.find((item) => item.id === id);
+                  if (!group) {
+                    setCourseCode(''); setCourseName(''); setAssignmentTitle('');
+                    setAssignmentType('tugasan_individu'); setAssignmentTypeOther('');
+                  }
                   if (group) {
                     setCourseCode(group.courseCode || '');
                     setCourseName(group.courseName || '');
