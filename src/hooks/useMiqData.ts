@@ -63,6 +63,7 @@ export function useMiqData() {
   const [appointments, setAppointments] = useState<LecturerAppointment[]>([]);
   const [itemuRecords, setItemuRecords] = useState<ITemuRecord[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadingError, setLoadingError] = useState<string | null>(null);
   const migratedReflectionIdsRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
@@ -72,11 +73,24 @@ export function useMiqData() {
     }
 
     setLoading(true);
+    setLoadingError(null);
     let loadedFlags = 0;
-    const markLoaded = () => {
+    const completedInitialLoads = new Set<string>();
+    const markLoaded = (key: string) => {
+      if (completedInitialLoads.has(key)) return;
+      completedInitialLoads.add(key);
       loadedFlags += 1;
       if (loadedFlags >= 6) setLoading(false);
     };
+    const markInitialLoadError = (key: string, label: string, err: Error) => {
+      console.error(`M-IQ Firestore load failed [${label}]`, err);
+      setLoadingError(`${label}: ${err.message || 'Akses data gagal.'}`);
+      markLoaded(key);
+    };
+    const loadTimeout = window.setTimeout(() => {
+      setLoadingError('Sambungan ke Cloud Firestore mengambil masa terlalu lama. Semak internet atau status Firebase.');
+      setLoading(false);
+    }, 20000);
 
     const modulesQuery = isAdmin
       ? collection(db, 'modules')
@@ -135,9 +149,9 @@ export function useMiqData() {
           const list = snap.docs.map((d) => ({ ...(d.data() as LearningModule), id: d.id }));
           list.sort((a, b) => a.navOrder - b.navOrder);
           setRawModules(list);
-          markLoaded();
+          markLoaded('modules');
         },
-        (err) => handleFirestoreError(err, OperationType.LIST, 'modules')
+        (err) => markInitialLoadError('modules', 'Modul', err)
       )
     );
 
@@ -163,9 +177,9 @@ export function useMiqData() {
           const list = snap.docs.map((d) => ({ ...(d.data() as Omit<TopicContent, 'id'>), id: d.id }));
           list.sort((a, b) => a.order - b.order);
           setTopics(list);
-          markLoaded();
+          markLoaded('topics');
         },
-        (err) => handleFirestoreError(err, OperationType.LIST, 'topics')
+        (err) => markInitialLoadError('topics', 'Topik pembelajaran', err)
       )
     );
 
@@ -179,9 +193,9 @@ export function useMiqData() {
           }));
           list.sort((a, b) => (b.createdAt?.seconds ?? 0) - (a.createdAt?.seconds ?? 0));
           setResources(list);
-          markLoaded();
+          markLoaded('resources');
         },
-        (err) => handleFirestoreError(err, OperationType.LIST, 'resources')
+        (err) => markInitialLoadError('resources', 'Bahan pembelajaran', err)
       )
     );
 
@@ -195,9 +209,9 @@ export function useMiqData() {
           }));
           list.sort((a, b) => a.order - b.order);
           setChecklistItems(list);
-          markLoaded();
+          markLoaded('checklistItems');
         },
-        (err) => handleFirestoreError(err, OperationType.LIST, 'checklistItems')
+        (err) => markInitialLoadError('checklistItems', 'Senarai semak', err)
       )
     );
 
@@ -243,9 +257,9 @@ export function useMiqData() {
           }));
           list.sort((a, b) => a.order - b.order);
           setRubricCriteria(list);
-          markLoaded();
+          markLoaded('rubricCriteria');
         },
-        (err) => handleFirestoreError(err, OperationType.LIST, 'rubricCriteria')
+        (err) => markInitialLoadError('rubricCriteria', 'Rubrik', err)
       )
     );
 
@@ -264,9 +278,9 @@ export function useMiqData() {
               selfAssessmentResponses: {},
             });
           }
-          markLoaded();
+          markLoaded('studentProgress');
         },
-        (err) => handleFirestoreError(err, OperationType.GET, `studentProgress/${user.uid}`)
+        (err) => markInitialLoadError('studentProgress', 'Rekod kemajuan pelajar', err)
       )
     );
 
@@ -413,6 +427,7 @@ export function useMiqData() {
     );
 
     return () => {
+      window.clearTimeout(loadTimeout);
       unsubs.forEach((fn) => fn());
     };
   }, [authReady, user, isAdmin]);
@@ -695,6 +710,7 @@ export function useMiqData() {
     appointments,
     itemuRecords,
     loading,
+    loadingError,
     toggleTopicCompleted,
     toggleChecklistItem,
     submitSelfAssessment,
