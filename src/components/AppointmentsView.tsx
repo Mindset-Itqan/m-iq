@@ -1103,11 +1103,11 @@ export function AppointmentsView({
                   }
                 }} className="w-full px-3 py-2.5 rounded-lg border border-slate-200 bg-white text-sm">
                   <option value="">Pilih tajuk tugasan yang telah didaftarkan</option>
-                  {matchingGroupRegistrations.map((group) => <option key={group.id} value={group.id}>{group.courseCode} · {group.assignmentTitle || group.topic}</option>)}
+                  {matchingGroupRegistrations.map((group) => <option key={group.id} value={group.id}>{group.courseCode} · {group.assignmentTitle || "Tugasan"} · {group.topic || "Tajuk belum ditetapkan"} · Ketua: {group.leaderName || "Tidak dinyatakan"}</option>)}
                 </select>
                 {selectedGroupRegistration && (
                   <div className="rounded-lg border border-violet-200 bg-violet-50 p-3 space-y-1">
-                    <p className="text-xs font-semibold text-violet-900">Ahli kumpulan yang telah didaftarkan</p>
+                    <p className="text-xs font-semibold text-violet-900">Kumpulan berdaftar — {selectedGroupRegistration.leaderName || "Ketua tidak dinyatakan"}</p>
                     {(selectedGroupRegistration.memberDetails?.map((member) => member.name) || selectedGroupRegistration.members || []).map((name, index) => <p key={index} className="text-xs text-slate-700">{index + 1}. {name}</p>)}
                     <p className="text-[11px] text-violet-700">Maklumat kumpulan diambil daripada pendaftaran sedia ada.</p>
                   </div>
