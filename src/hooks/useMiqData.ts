@@ -74,21 +74,54 @@ export function useMiqData() {
 
     setLoading(true);
     setLoadingError(null);
-    let loadedFlags = 0;
+    const requiredInitialLoads = [
+      'modules',
+      'topics',
+      'resources',
+      'checklistItems',
+      'rubricCriteria',
+      'studentProgress',
+    ];
     const completedInitialLoads = new Set<string>();
+    let loadTimeout: number | undefined;
+
+    const describeError = (err: unknown) => {
+      const error = err as { code?: unknown; message?: unknown };
+      const code = typeof error?.code === 'string' ? error.code : '';
+      const message =
+        typeof error?.message === 'string'
+          ? error.message
+          : err instanceof Error
+            ? err.message
+            : String(err);
+      return code ? `${code}: ${message}` : message;
+    };
+
     const markLoaded = (key: string) => {
       if (completedInitialLoads.has(key)) return;
       completedInitialLoads.add(key);
-      loadedFlags += 1;
-      if (loadedFlags >= 6) setLoading(false);
+      if (completedInitialLoads.size >= requiredInitialLoads.length) {
+        if (loadTimeout !== undefined) window.clearTimeout(loadTimeout);
+        setLoading(false);
+      }
     };
-    const markInitialLoadError = (key: string, label: string, err: Error) => {
+
+    const recordLoadError = (label: string, err: unknown) => {
+      const detail = describeError(err) || 'Akses data gagal.';
       console.error(`M-IQ Firestore load failed [${label}]`, err);
-      setLoadingError(`${label}: ${err.message || 'Akses data gagal.'}`);
+      setLoadingError((current) => (current ? `${current} | ${label}: ${detail}` : `${label}: ${detail}`));
+    };
+
+    const markInitialLoadError = (key: string, label: string, err: unknown) => {
+      recordLoadError(label, err);
       markLoaded(key);
     };
-    const loadTimeout = window.setTimeout(() => {
-      setLoadingError('Sambungan ke Cloud Firestore mengambil masa terlalu lama. Semak internet atau status Firebase.');
+
+    loadTimeout = window.setTimeout(() => {
+      const pending = requiredInitialLoads.filter((key) => !completedInitialLoads.has(key));
+      setLoadingError(
+        `Masa menunggu Firestore tamat. Data yang belum memberi respons awal: ${pending.join(', ') || 'tidak dikenal pasti'}. Sila semak butiran ralat dalam Console.`
+      );
       setLoading(false);
     }, 20000);
 
@@ -166,7 +199,7 @@ export function useMiqData() {
           list.sort((a, b) => a.order - b.order);
           setSubmodules(list);
         },
-        (err) => handleFirestoreError(err, OperationType.LIST, 'submodules')
+        (err) => recordLoadError('Submodul', err)
       )
     );
 
@@ -226,7 +259,7 @@ export function useMiqData() {
           list.sort((a, b) => a.order - b.order);
           setSelfAssessmentItems(list);
         },
-        (err) => handleFirestoreError(err, OperationType.LIST, 'selfAssessmentItems')
+        (err) => recordLoadError('Pernyataan penilaian kendiri', err)
       )
     );
 
@@ -243,7 +276,7 @@ export function useMiqData() {
             setRawAssessmentConfig(null);
           }
         },
-        (err) => handleFirestoreError(err, OperationType.GET, 'assessmentConfigs/self-assessment')
+        (err) => recordLoadError('Konfigurasi penilaian kendiri', err)
       )
     );
 
@@ -291,7 +324,7 @@ export function useMiqData() {
           (snap) => {
             setAllStudentProgress(snap.docs.map((d) => d.data() as StudentProgress));
           },
-          (err) => handleFirestoreError(err, OperationType.LIST, 'studentProgress')
+          (err) => recordLoadError('Semua rekod kemajuan pelajar', err)
         )
       );
     } else {
@@ -334,7 +367,7 @@ export function useMiqData() {
           list.sort((a, b) => (b.updatedAt?.seconds ?? 0) - (a.updatedAt?.seconds ?? 0));
           setReflections(list);
         },
-        (err) => handleFirestoreError(err, OperationType.LIST, 'reflections')
+        (err) => recordLoadError('Refleksi pelajar', err)
       )
     );
 
@@ -349,7 +382,7 @@ export function useMiqData() {
           list.sort((a, b) => (b.createdAt?.seconds ?? 0) - (a.createdAt?.seconds ?? 0));
           setStudentActivities(list);
         },
-        (err) => handleFirestoreError(err, OperationType.LIST, 'studentActivities')
+        (err) => recordLoadError('Aktiviti pelajar', err)
       )
     );
 
@@ -364,7 +397,7 @@ export function useMiqData() {
           list.sort((a, b) => (b.createdAt?.seconds ?? 0) - (a.createdAt?.seconds ?? 0));
           setFeedbackList(list);
         },
-        (err) => handleFirestoreError(err, OperationType.LIST, 'feedback')
+        (err) => recordLoadError('Maklum balas', err)
       )
     );
 
@@ -384,7 +417,7 @@ export function useMiqData() {
           });
           setLecturerDirectory(list);
         },
-        (err) => handleFirestoreError(err, OperationType.LIST, 'lecturerDirectory')
+        (err) => recordLoadError('Direktori pensyarah', err)
       )
     );
 
@@ -403,7 +436,7 @@ export function useMiqData() {
           );
           setAppointments(list);
         },
-        (err) => handleFirestoreError(err, OperationType.LIST, 'appointments')
+        (err) => recordLoadError('Temu janji', err)
       )
     );
 
@@ -422,7 +455,7 @@ export function useMiqData() {
           );
           setItemuRecords(list);
         },
-        (err) => handleFirestoreError(err, OperationType.LIST, 'itemuRecords')
+        (err) => recordLoadError('Rekod i-TEMU', err)
       )
     );
 
