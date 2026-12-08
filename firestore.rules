@@ -819,11 +819,11 @@ service cloud.firestore {
         && incoming().userId == request.auth.uid
         && incoming().userName is string && incoming().userName.size() <= 120
         && incoming().className is string && incoming().className.size() <= 120
-        && incoming().gameId == 'topik1-misi-acuan-malaysia'
+        && incoming().gameId == 'topik1-islam-al-din'
         && incoming().gameTitle is string && incoming().gameTitle.size() <= 160
-        && incoming().score is int && incoming().score >= 0 && incoming().score <= 10
-        && incoming().totalQuestions == 10
-        && incoming().answers is list && incoming().answers.size() == 10
+        && incoming().score is int && incoming().score >= 0 && incoming().score <= 25
+        && incoming().totalQuestions == 25
+        && incoming().answers is list && incoming().answers.size() == 25
         && incoming().completedAt == request.time;
       allow update, delete: if isAdmin();
     }
