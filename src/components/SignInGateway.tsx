@@ -68,7 +68,7 @@ export function SignInGateway() {
               &ldquo;Membina Minda Itqan, Membudayakan Kualiti dalam Tindakan.&rdquo;
             </p>
             <p className="text-base text-slate-600 leading-relaxed text-justify mb-8">
-              M-IQ ialah rangka kerja pembelajaran digital yang membimbing pelajar politeknik menyiapkan tugasan akademik secara sistematik, beretika dan berkualiti tinggi berteraskan nilai Islam Itqan. Akses modul pembelajaran, instrumen penilaian kendiri dan jurnal refleksi peribadi dalam satu ruang kerja bersepadu.
+              M-IQ ialah rangka kerja pembelajaran digital yang membimbing pelajar politeknik menyiapkan tugasan akademik secara sistematik, beretika dan berkualiti tinggi berteraskan nilai  Itqan. Akses modul pembelajaran, instrumen penilaian kendiri dan jurnal refleksi peribadi dalam satu ruang kerja bersepadu.
             </p>
 
             {authError && (
