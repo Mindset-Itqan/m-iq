@@ -23,11 +23,11 @@ export function AdminGameZonePanel() {
   return()=>{u1();u2();};
  },[isAdmin]);
  const latestByUser=useMemo(()=>{const map=new Map<string,Attempt>();for(const a of attempts){const k=a.userId+'|'+a.gameId;if(!map.has(k))map.set(k,a);}return map;},[attempts]);
- const rows=useMemo(()=>students.map(s=>{const a=latestByUser.get(s.uid+'|topik1-misi-acuan-malaysia');return {student:s,attempt:a};}).filter(r=>{const q=search.toLowerCase();return !q||[r.student.displayName,r.student.className,r.student.uid].some(v=>(v||'').toLowerCase().includes(q));}),[students,latestByUser,search]);
+ const rows=useMemo(()=>students.map(s=>{const a=latestByUser.get(s.uid+'|topik1-islam-al-din');return {student:s,attempt:a};}).filter(r=>{const q=search.toLowerCase();return !q||[r.student.displayName,r.student.className,r.student.uid].some(v=>(v||'').toLowerCase().includes(q));}),[students,latestByUser,search]);
  const completed=rows.filter(r=>r.attempt).length;
  if(!isAdmin)return <div className="rounded-xl border bg-white p-6">Akses pentadbir diperlukan.</div>;
  return <div className="space-y-5">
-  <header className="rounded-2xl bg-gradient-to-r from-[#0A1128] to-[#312E81] text-white p-6"><div className="flex items-center gap-3"><Gamepad2 className="w-8 h-8 text-amber-300"/><div><h2 className="text-2xl font-bold">Pemantauan GAME ZONE</h2><p className="text-sm text-slate-200">Rekod penyertaan dan pencapaian pelajar bagi Misi Acuan Malaysia · Topik 1</p></div></div></header>
+  <header className="rounded-2xl bg-gradient-to-r from-[#0A1128] to-[#312E81] text-white p-6"><div className="flex items-center gap-3"><Gamepad2 className="w-8 h-8 text-amber-300"/><div><h2 className="text-2xl font-bold">Pemantauan GAME ZONE</h2><p className="text-sm text-slate-200">Rekod penyertaan dan pencapaian pelajar bagi Islam sebagai Al-Din · Topik 1</p></div></div></header>
   <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
    <div className="rounded-xl bg-white border p-4"><div className="text-2xl font-bold">{students.length}</div><div className="text-xs text-slate-500">Jumlah pelajar aktif</div></div>
    <div className="rounded-xl bg-white border p-4"><div className="text-2xl font-bold text-emerald-700">{completed}</div><div className="text-xs text-slate-500">Sudah menjawab</div></div>
