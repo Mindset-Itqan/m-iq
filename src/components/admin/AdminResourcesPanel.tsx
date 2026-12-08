@@ -44,6 +44,7 @@ export function AdminResourcesPanel({ modules, resources }: AdminResourcesPanelP
   const [courseName, setCourseName] = useState('');
   const [targetClassesText, setTargetClassesText] = useState('');
   const [resourceType, setResourceType] = useState<LearningResource['resourceType']>('document');
+  const [entryMode, setEntryMode] = useState<'upload' | 'link'>('upload');
   const [url, setUrl] = useState('');
   const [fileName, setFileName] = useState('');
   const [storagePath, setStoragePath] = useState('');
@@ -65,6 +66,7 @@ export function AdminResourcesPanel({ modules, resources }: AdminResourcesPanelP
     setCourseName('');
     setTargetClassesText('');
     setResourceType('document');
+    setEntryMode('upload');
     setUrl('');
     setFileName('');
     setStoragePath('');
@@ -85,6 +87,7 @@ export function AdminResourcesPanel({ modules, resources }: AdminResourcesPanelP
     setError(null);
     try {
       const uploaded = await uploadResourceToGoogleDrive(file, setUploadPct);
+      setEntryMode('upload');
       setUrl(uploaded.url);
       setFileName(uploaded.fileName);
       setStoragePath(uploaded.storagePath);
@@ -136,8 +139,8 @@ export function AdminResourcesPanel({ modules, resources }: AdminResourcesPanelP
         targetClasses: targetClassesText.split(',').map((v) => v.trim()).filter(Boolean).slice(0, 30),
         resourceType,
         url: trimmedUrl,
-        fileName: (fileName || trimmedTitle).slice(0, 200),
-        storagePath: storagePath.slice(0, 300),
+        fileName: (entryMode === 'link' ? trimmedTitle : (fileName || trimmedTitle)).slice(0, 200),
+        storagePath: entryMode === 'link' ? '' : storagePath.slice(0, 300),
         status,
         uploadedBy: user.uid,
         updatedAt: serverTimestamp(),
@@ -235,21 +238,25 @@ export function AdminResourcesPanel({ modules, resources }: AdminResourcesPanelP
           </div>
         )}
 
-        <div>
-          <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-            Muat Naik Fail (PDF, DOCX, PPT, Imej)
-          </label>
-          <label className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-slate-200 text-xs font-semibold text-[#0F172A] hover:bg-slate-50 cursor-pointer">
-            <Upload className="w-3.5 h-3.5 text-[#4C1D95]" />
-            <span>{uploading ? `Memuat naik ${uploadPct}%` : 'Pilih Fail ke Google Drive (maksimum 15 MB)'}</span>
-            <input
-              type="file"
-              accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,image/*"
-              onChange={handleUpload}
-              className="hidden"
-              disabled={uploading}
-            />
-          </label>
+        <div className="space-y-2">
+          <label className="block text-xs font-semibold text-slate-700">Kaedah Menambah Bahan</label>
+          <div className="grid grid-cols-2 gap-2">
+            <button type="button" onClick={() => { setEntryMode('upload'); setResourceType('document'); setUrl(''); setFileName(''); setStoragePath(''); }} className={`inline-flex items-center justify-center gap-2 px-3 py-2.5 rounded-lg border text-xs font-semibold transition-colors ${entryMode === 'upload' ? 'border-[#4C1D95] bg-[#4C1D95]/5 text-[#4C1D95]' : 'border-slate-200 text-slate-600 hover:bg-slate-50'}`}>
+              <Upload className="w-3.5 h-3.5" /> Muat Naik Fail
+            </button>
+            <button type="button" onClick={() => { setEntryMode('link'); setResourceType('link'); setUrl(''); setFileName(''); setStoragePath(''); }} className={`inline-flex items-center justify-center gap-2 px-3 py-2.5 rounded-lg border text-xs font-semibold transition-colors ${entryMode === 'link' ? 'border-[#4C1D95] bg-[#4C1D95]/5 text-[#4C1D95]' : 'border-slate-200 text-slate-600 hover:bg-slate-50'}`}>
+              <ExternalLink className="w-3.5 h-3.5" /> Masukkan Pautan
+            </button>
+          </div>
+          {entryMode === 'upload' ? (
+            <label className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-slate-200 text-xs font-semibold text-[#0F172A] hover:bg-slate-50 cursor-pointer">
+              <Upload className="w-3.5 h-3.5 text-[#4C1D95]" />
+              <span>{uploading ? `Memuat naik ${uploadPct}%` : 'Pilih Fail ke Google Drive (maksimum 15 MB)'}</span>
+              <input type="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,image/*" onChange={handleUpload} className="hidden" disabled={uploading} />
+            </label>
+          ) : (
+            <p className="text-[11px] text-slate-500">Tampal pautan Google Drive, Google Docs, Google Slides atau sumber pembelajaran lain. Pastikan kebenaran perkongsian membolehkan pelajar membuka dokumen.</p>
+          )}
         </div>
 
         <div>
@@ -268,14 +275,14 @@ export function AdminResourcesPanel({ modules, resources }: AdminResourcesPanelP
 
         <div>
           <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-            URL Sumber / Pautan Fail
+            {entryMode === 'link' ? 'Pautan Dokumen / Sumber' : 'URL Sumber / Pautan Fail'}
           </label>
           <input
             type="url"
             value={url}
             onChange={(e) => setUrl(e.target.value)}
             maxLength={1000}
-            placeholder="https://..."
+            placeholder={entryMode === 'link' ? 'Tampal pautan dokumen di sini (https://...)' : 'https://...'}
             className="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs font-mono focus:outline-none focus:border-[#4C1D95]"
           />
         </div>
