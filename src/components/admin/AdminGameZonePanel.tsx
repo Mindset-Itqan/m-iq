@@ -9,7 +9,7 @@ type Attempt = { id:string; userId:string; userName:string; className?:string; g
 
 const GAMES = [
  {id:'topik1-misi-acuan-malaysia',title:'Penghayatan Etika dan Peradaban',topic:'Topik 1 · Misi Acuan Malaysia'},
- {id:'topik1-islam-al-din',title:'Pengajian Islam (MPU23012)',topic:'Topik 1 · Islam sebagai Al-Din'}
+ {id:'topik1-islam-al-din',title:'Pengajian Islam (MPU23152)',topic:'Topik 1 · Islam sebagai Al-Din'}
 ];
 
 export function AdminGameZonePanel() {
