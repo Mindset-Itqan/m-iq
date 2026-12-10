@@ -469,6 +469,8 @@ service cloud.firestore {
           'courseCode',
           'courseName',
           'assignmentTitle',
+          'groupRegistrationId',
+          'groupMembers',
           'assignmentType',
           'assignmentTypeOther',
           'targetSubmissionDate',
