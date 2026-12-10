@@ -45,7 +45,7 @@ export async function uploadToMiqDrive(
     throw new Error('Sesi log masuk tamat. Sila log masuk semula.');
   }
   if (file.size > MAX_DRIVE_UPLOAD_BYTES) {
-    throw new Error('Saiz fail maksimum untuk Google Drive ialah 8 MB.');
+    throw new Error('Saiz fail maksimum untuk Google Drive ialah 50 MB.');
   }
   if (!DRIVE_ALLOWED_TYPES.has(file.type)) {
     throw new Error('Format fail tidak disokong. Gunakan PDF, DOC, DOCX, PPT, PPTX, JPG atau PNG.');
