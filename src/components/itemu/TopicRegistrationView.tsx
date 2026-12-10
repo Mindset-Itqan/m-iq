@@ -5,7 +5,8 @@ import {
 import { Download, FileSpreadsheet, FileText, Image as ImageIcon, Plus, Users } from 'lucide-react';
 import { jsPDF } from 'jspdf';
 import { useAuth } from '../../context/AuthContext';
-import { db, uploadMediaToStorage } from ''../../lib/miqDrive';
+import { db } from '../../lib/firebase';
+import { uploadToMiqDrive } from '../../lib/miqDrive';
 
 type Course = { id: string; code: string; name: string; classes: string[]; active: boolean };
 type AssignmentTopic = { title: string; focus: string };
@@ -495,7 +496,7 @@ export function TopicRegistrationView() {
           <p className="text-xs text-slate-600">Panduan ini akan dipaparkan kepada pelajar apabila mereka memilih tugasan.</p>
           <textarea className="w-full min-h-36 border rounded-lg p-2.5 text-sm bg-white" value={adminGuideText} onChange={e=>setAdminGuideText(e.target.value)} />
           <label className="flex items-center gap-2 text-xs font-semibold text-slate-700"><ImageIcon className="w-4 h-4"/> Tambah infografik panduan (pilihan)</label>
-          <input type="file" accept="image/*" className="block w-full text-xs" onChange={async e=>{const input=e.currentTarget;const file=input.files?.[0];if(!file)return;setUploadingGuide(true);setError('');setNotice('Memuat naik infografik...');try{const uploaded=await uploadMediaToStorage(file,'itemu');setAdminGuideImage(uploaded.url);setAdminGuideImagePath(uploaded.storagePath);setNotice('Infografik berjaya dimuat naik. Tekan Terbitkan Tugasan untuk menyimpannya.');}catch(err){setError(err instanceof Error?err.message:'Infografik gagal dimuat naik.');setNotice('');}finally{setUploadingGuide(false);input.value='';}}}/>
+          <input type="file" accept="image/*" className="block w-full text-xs" onChange={async e=>{const input=e.currentTarget;const file=input.files?.[0];if(!file)return;setUploadingGuide(true);setError('');setNotice('Memuat naik infografik...');try{const uploaded=await uploadToMiqDrive(file,'discussion');setAdminGuideImage(uploaded.url);setAdminGuideImagePath(uploaded.storagePath);setNotice('Infografik berjaya dimuat naik. Tekan Terbitkan Tugasan untuk menyimpannya.');}catch(err){setError(err instanceof Error?err.message:'Infografik gagal dimuat naik.');setNotice('');}finally{setUploadingGuide(false);input.value='';}}}/>
           {adminGuideImage && <div className="space-y-2"><img src={adminGuideImage} alt="Pratonton infografik panduan" className="w-full max-h-64 object-contain rounded-lg border bg-white"/><button type="button" onClick={()=>{setAdminGuideImage('');setAdminGuideImagePath('');}} className="text-xs text-red-700 underline">Buang infografik</button></div>}
         </div>
         <label className="text-xs text-slate-600">Maksimum ahli setiap kumpulan</label>
