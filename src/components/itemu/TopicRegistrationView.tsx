@@ -5,7 +5,7 @@ import {
 import { Download, FileSpreadsheet, FileText, Image as ImageIcon, Plus, Users } from 'lucide-react';
 import { jsPDF } from 'jspdf';
 import { useAuth } from '../../context/AuthContext';
-import { db, uploadMediaToStorage } from '../../lib/firebase';
+import { db, uploadMediaToStorage } from ''../../lib/miqDrive';
 
 type Course = { id: string; code: string; name: string; classes: string[]; active: boolean };
 type AssignmentTopic = { title: string; focus: string };
