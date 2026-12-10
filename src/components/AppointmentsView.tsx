@@ -34,12 +34,11 @@ import {
 import { useAuth } from '../context/AuthContext';
 import {
   db,
-  deleteMediaFromStorage,
   handleFirestoreError,
   OperationType,
-  uploadMediaToStorage,
   validateUploadFile,
 } from '../lib/firebase';
+import { uploadToMiqDrive } from '../lib/miqDrive';
 import {
   formatAssignmentTypeDisplay,
   formatITemuTimestamp,
@@ -254,7 +253,8 @@ export function AppointmentsView({
     setUploadProgress(0);
     setFormError(null);
     try {
-      const res = await uploadMediaToStorage(file, 'itemu', (pct) => setUploadProgress(pct));
+      const res = await uploadToMiqDrive(file, 'discussion');
+setUploadProgress(100);;
       const isImage = file.type.startsWith('image/');
       setAttachments((prev) => [
         ...prev,
@@ -277,19 +277,9 @@ export function AppointmentsView({
       setUploadProgress(0);
     }
   };
-
-  const handleRemoveAttachment = async (index: number) => {
-    const target = attachments[index];
-    setAttachments((prev) => prev.filter((_, idx) => idx !== index));
-    if (target?.storagePath) {
-      try {
-        await deleteMediaFromStorage(target.storagePath);
-      } catch {
-        // Non-blocking cleanup
-      }
-    }
-  };
-
+    const handleRemoveAttachment = async (index: number) => {
+  setAttachments((prev) => prev.filter((_, idx) => idx !== index));
+};
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user) return;
