@@ -376,7 +376,7 @@ setUploadProgress(100);;
       setAssignmentTypeOther('');
       setTargetSubmissionDate('');
       setSubmittedNotice(
-        'Pertanyaan tugasan berjaya dihantar. Puan boleh menyemak maklum balas pensyarah dalam ruang Perbincangan Tugasan (i-TEMU).'
+        'Pertanyaan tugasan berjaya dihantar. Sila semak ruang Perbincangan Tugasan (i-TEMU) dari semasa ke semasa untuk mendapatkan maklum balas pensyarah.'
       );
       setActiveTab('communication'), setCommunicationTab('task');
     } catch (err) {
