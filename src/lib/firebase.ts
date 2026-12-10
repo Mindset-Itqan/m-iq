@@ -101,9 +101,9 @@ const ALLOWED_DOC_TYPES = [
 ];
 
 export function validateUploadFile(file: File, kind: 'image' | 'document' | 'any'): string | null {
-  const maxBytes = 15 * 1024 * 1024; // 15 MB
+  const maxBytes = 50 * 1024 * 1024; // 15 MB
   if (file.size > maxBytes) {
-    return 'Saiz fail melebihi had 15 MB.';
+    return 'Saiz fail melebihi had 50 MB.';
   }
   if (kind === 'image' && !ALLOWED_IMAGE_TYPES.includes(file.type)) {
     return 'Hanya fail imej (JPG, PNG, WEBP, GIF) dibenarkan.';
@@ -169,7 +169,7 @@ export async function uploadResourceToGoogleDrive(
   onProgress?: (percent: number) => void
 ): Promise<UploadResult> {
   if (file.size > GOOGLE_DRIVE_MAX_FILE_SIZE) {
-    throw new Error('Saiz fail maksimum untuk Google Drive ialah 15 MB.');
+    throw new Error('Saiz fail maksimum untuk Google Drive ialah 50 MB.');
   }
   const currentUser = auth.currentUser;
   if (!currentUser) throw new Error('Sesi log masuk tamat. Sila log masuk semula.');
