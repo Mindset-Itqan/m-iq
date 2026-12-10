@@ -122,7 +122,7 @@ export function validateUploadFile(file: File, kind: 'image' | 'document' | 'any
 }
 
 const GOOGLE_DRIVE_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbxqT85_x6Y97DHuJUfIFHSV-7a0fwHh9vUPvHGBT5V8kNOL3o2BYCqIvmSeI3Saw0JRfA/exec';
-const GOOGLE_DRIVE_MAX_FILE_SIZE = 15 * 1024 * 1024;
+const GOOGLE_DRIVE_MAX_FILE_SIZE = 50 * 1024 * 1024;
 
 async function postToGoogleDrive(payload: Record<string, unknown>): Promise<Record<string, unknown>> {
   const response = await fetch(GOOGLE_DRIVE_WEB_APP_URL, {
