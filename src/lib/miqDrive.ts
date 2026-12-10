@@ -1,7 +1,7 @@
 import { auth } from './firebase';
 
 const MIQ_DRIVE_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbz8GfBIYetlFFK47YSgm5dfOPrQBj-uvCahUrhbb_zSEmOu8o_59jHr8hB5ik7oYv6lCQ/exec';
-const MAX_DRIVE_UPLOAD_BYTES = 8 * 1024 * 1024;
+const MAX_DRIVE_UPLOAD_BYTES = 50 * 1024 * 1024;
 const DRIVE_ALLOWED_TYPES = new Set([
   'application/pdf',
   'application/msword',
