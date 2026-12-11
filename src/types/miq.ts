@@ -296,7 +296,6 @@ export interface StudentReflection {
   assignmentTitle?: string;
   courseCode?: string;
   courseName?: string;
-  studentRegNo?: string;
   program?: string;
   lecturerName?: string;
   status?: ReflectionStatus;
@@ -387,7 +386,6 @@ export interface LecturerAppointment {
   userId: string;
   studentName: string;
   studentEmail: string;
-  studentRegNo: string;
   program: string;
   lecturerUid: string;
   lecturerName: string;
@@ -491,7 +489,6 @@ export interface ITemuRecord {
   userId: string;
   studentName: string;
   studentEmail: string;
-  studentRegNo: string;
   program: string;
   studentClass: string;
   courseCode: string;
