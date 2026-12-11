@@ -100,7 +100,7 @@ function downloadPdf(rows: Registration[], title: string) {
     y += h;
   };
   drawRow(cols,true);
-  rows.forEach(r => (r.memberDetails?.length ? r.memberDetails : [{name:r.leaderName,registrationNo:''},...r.members.slice(1).map(name=>({name,registrationNo:''}))]).forEach((m,i)=>drawRow([r.courseCode+' '+r.courseName+'\n'+r.assignmentTitle,r.className,r.topic,m.name,m.registrationNo,i===0?'Ketua':'Ahli',dateText(r.createdAt)])));
+  rows.forEach(r => r.members.forEach((name,i)=>drawRow([r.courseCode+' '+r.courseName+'\n'+r.assignmentTitle,r.className,r.topic,name,i===0?'Ketua':'Ahli',dateText(r.createdAt)])));
   pdf.save('Laporan_Pendaftaran_Kumpulan.pdf');
 }
 
