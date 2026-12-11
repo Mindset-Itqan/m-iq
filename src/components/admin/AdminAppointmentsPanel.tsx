@@ -84,7 +84,7 @@ export function AdminAppointmentsPanel({
   const [editingRecord, setEditingRecord] = useState(false);
   const [creatingRecord, setCreatingRecord] = useState(false);
   const [recordForm, setRecordForm] = useState({
-    userId:'',studentName:'',studentRegNo:'',program:'',studentClass:'',studentEmail:'',
+    userId:'',studentName:'',program:'',studentClass:'',studentEmail:'',
     courseCode:'',courseName:'',assignmentTitle:'',assignmentType:'tugasan_individu',
     assignmentTypeOther:'',targetSubmissionDate:'',guidanceArea:'',questionOrIssue:'',
   });
@@ -131,7 +131,6 @@ export function AdminAppointmentsPanel({
       if (!q) return true;
       return (
         rec.studentName.toLowerCase().includes(q) ||
-        rec.studentRegNo.toLowerCase().includes(q) ||
         rec.studentClass.toLowerCase().includes(q) ||
         rec.courseCode.toLowerCase().includes(q) ||
         rec.courseName.toLowerCase().includes(q) ||
@@ -295,15 +294,15 @@ export function AdminAppointmentsPanel({
   };
 
   const startEditRecord=(r:ITemuRecord)=>{
-    setRecordForm({userId:r.userId||'',studentName:r.studentName||'',studentRegNo:r.studentRegNo||'',program:r.program||'',studentClass:r.studentClass||'',studentEmail:r.studentEmail||'',courseCode:r.courseCode||'',courseName:r.courseName||'',assignmentTitle:r.assignmentTitle||'',assignmentType:r.assignmentType||'tugasan_individu',assignmentTypeOther:r.assignmentTypeOther||'',targetSubmissionDate:r.targetSubmissionDate||'',guidanceArea:r.guidanceArea||'',questionOrIssue:r.questionOrIssue||''});
+    setRecordForm({userId:r.userId||'',studentName:r.studentName||'',program:r.program||'',studentClass:r.studentClass||'',studentEmail:r.studentEmail||'',courseCode:r.courseCode||'',courseName:r.courseName||'',assignmentTitle:r.assignmentTitle||'',assignmentType:r.assignmentType||'tugasan_individu',assignmentTypeOther:r.assignmentTypeOther||'',targetSubmissionDate:r.targetSubmissionDate||'',guidanceArea:r.guidanceArea||'',questionOrIssue:r.questionOrIssue||''});
     setCreatingRecord(false);setEditingRecord(true);setActionError(null);setActionNotice(null);
   };
   const startCreateRecord=()=>{
-    setSelectedId(null);setRecordForm({userId:'',studentName:'',studentRegNo:'',program:'Politeknik Malaysia',studentClass:'',studentEmail:'',courseCode:'',courseName:'',assignmentTitle:'',assignmentType:'tugasan_individu',assignmentTypeOther:'',targetSubmissionDate:'',guidanceArea:'',questionOrIssue:''});
+    setSelectedId(null);setRecordForm({userId:'',studentName:'',program:'Politeknik Malaysia',studentClass:'',studentEmail:'',courseCode:'',courseName:'',assignmentTitle:'',assignmentType:'tugasan_individu',assignmentTypeOther:'',targetSubmissionDate:'',guidanceArea:'',questionOrIssue:''});
     setEditingRecord(false);setCreatingRecord(true);setActionError(null);setActionNotice(null);
   };
   const cleanRecordForm=()=>({
-    studentName:recordForm.studentName.trim().slice(0,120),studentRegNo:recordForm.studentRegNo.trim().slice(0,60),
+    studentName:recordForm.studentName.trim().slice(0,120),
     program:recordForm.program.trim().slice(0,120)||'Politeknik Malaysia',studentClass:recordForm.studentClass.trim().slice(0,80),
     studentEmail:recordForm.studentEmail.trim().slice(0,160),courseCode:recordForm.courseCode.trim().slice(0,40),
     courseName:recordForm.courseName.trim().slice(0,160),assignmentTitle:recordForm.assignmentTitle.trim().slice(0,200),
@@ -379,7 +378,7 @@ export function AdminAppointmentsPanel({
         <div className="flex justify-between"><h2 className="text-sm font-bold text-[#4C1D95]">Tambah Rekod i-TEMU</h2><button type="button" onClick={()=>setCreatingRecord(false)}><X className="w-4 h-4"/></button></div>
         <p className="text-xs text-amber-700">UID akaun pelajar diperlukan supaya rekod dipautkan kepada akaun pelajar yang betul.</p>
         <div className="grid sm:grid-cols-2 gap-3">
-          {([['userId','UID Akaun Pelajar *'],['studentName','Nama Pelajar *'],['studentRegNo','No. Pendaftaran'],['program','Program Pengajian'],['studentClass','Kelas *'],['studentEmail','E-mel Pelajar'],['courseCode','Kod Kursus *'],['courseName','Nama Kursus *'],['assignmentTitle','Tajuk Tugasan *'],['targetSubmissionDate','Tarikh Sasaran']] as const).map(([field,label])=><label key={field} className="text-xs font-semibold space-y-1">{label}<input type={field==='targetSubmissionDate'?'date':'text'} value={recordForm[field]} onChange={e=>setRecordField(field,e.target.value)} className="w-full px-3 py-2.5 rounded-lg border text-sm font-normal"/></label>)}
+          {([['userId','UID Akaun Pelajar *'],['studentName','Nama Pelajar *'],['program','Program Pengajian'],['studentClass','Kelas *'],['studentEmail','E-mel Pelajar'],['courseCode','Kod Kursus *'],['courseName','Nama Kursus *'],['assignmentTitle','Tajuk Tugasan *'],['targetSubmissionDate','Tarikh Sasaran']] as const).map(([field,label])=><label key={field} className="text-xs font-semibold space-y-1">{label}<input type={field==='targetSubmissionDate'?'date':'text'} value={recordForm[field]} onChange={e=>setRecordField(field,e.target.value)} className="w-full px-3 py-2.5 rounded-lg border text-sm font-normal"/></label>)}
           <label className="text-xs font-semibold space-y-1">Jenis Tugasan<select value={recordForm.assignmentType} onChange={e=>setRecordField('assignmentType',e.target.value)} className="w-full px-3 py-2.5 rounded-lg border bg-white text-sm font-normal"><option value="tugasan_individu">Tugasan Individu</option><option value="tugasan_berkumpulan">Tugasan Berkumpulan</option><option value="projek">Projek</option><option value="pembentangan">Pembentangan</option><option value="laporan">Laporan</option><option value="kajian_penyelidikan">Kajian atau Penyelidikan</option><option value="lain_lain">Lain-lain</option></select></label>
           {recordForm.assignmentType==='lain_lain'&&<label className="text-xs font-semibold space-y-1">Nyatakan Jenis Tugasan<input value={recordForm.assignmentTypeOther} onChange={e=>setRecordField('assignmentTypeOther',e.target.value)} className="w-full px-3 py-2.5 rounded-lg border text-sm"/></label>}
           <label className="sm:col-span-2 text-xs font-semibold space-y-1">Bahagian Tugasan Yang Dirujuk *<input value={recordForm.guidanceArea} onChange={e=>setRecordField('guidanceArea',e.target.value)} className="w-full px-3 py-2.5 rounded-lg border text-sm"/></label>
@@ -396,7 +395,7 @@ export function AdminAppointmentsPanel({
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Cari nama pelajar, no. pendaftaran, kelas, kod kursus, tajuk tugasan..."
+            placeholder="Cari nama pelajar, kelas, kod kursus atau tajuk tugasan..."
             className="w-full pl-9 pr-3 py-2 rounded-lg border border-slate-200 text-xs text-[#0F172A] focus:outline-none focus:border-[#4C1D95]"
           />
         </div>
@@ -598,7 +597,7 @@ export function AdminAppointmentsPanel({
               {editingRecord&&<section className="rounded-xl border border-violet-200 bg-violet-50/40 p-4 space-y-3">
                 <h4 className="text-sm font-bold text-[#4C1D95]">Kemaskini Maklumat Rekod</h4>
                 <div className="grid sm:grid-cols-2 gap-3">
-                  {([['studentName','Nama Pelajar *'],['studentRegNo','No. Pendaftaran'],['program','Program Pengajian'],['studentClass','Kelas *'],['studentEmail','E-mel Pelajar'],['courseCode','Kod Kursus *'],['courseName','Nama Kursus *'],['assignmentTitle','Tajuk Tugasan *'],['targetSubmissionDate','Tarikh Sasaran']] as const).map(([field,label])=><label key={field} className="text-xs font-semibold space-y-1">{label}<input type={field==='targetSubmissionDate'?'date':'text'} value={recordForm[field]} onChange={e=>setRecordField(field,e.target.value)} className="w-full px-3 py-2 rounded-lg border bg-white text-sm font-normal"/></label>)}
+                  {([['studentName','Nama Pelajar *'],['program','Program Pengajian'],['studentClass','Kelas *'],['studentEmail','E-mel Pelajar'],['courseCode','Kod Kursus *'],['courseName','Nama Kursus *'],['assignmentTitle','Tajuk Tugasan *'],['targetSubmissionDate','Tarikh Sasaran']] as const).map(([field,label])=><label key={field} className="text-xs font-semibold space-y-1">{label}<input type={field==='targetSubmissionDate'?'date':'text'} value={recordForm[field]} onChange={e=>setRecordField(field,e.target.value)} className="w-full px-3 py-2 rounded-lg border bg-white text-sm font-normal"/></label>)}
                   <label className="text-xs font-semibold space-y-1">Jenis Tugasan<select value={recordForm.assignmentType} onChange={e=>setRecordField('assignmentType',e.target.value)} className="w-full px-3 py-2 rounded-lg border bg-white text-sm"><option value="tugasan_individu">Tugasan Individu</option><option value="tugasan_berkumpulan">Tugasan Berkumpulan</option><option value="projek">Projek</option><option value="pembentangan">Pembentangan</option><option value="laporan">Laporan</option><option value="kajian_penyelidikan">Kajian atau Penyelidikan</option><option value="lain_lain">Lain-lain</option></select></label>
                   {recordForm.assignmentType==='lain_lain'&&<label className="text-xs font-semibold space-y-1">Nyatakan Jenis Tugasan<input value={recordForm.assignmentTypeOther} onChange={e=>setRecordField('assignmentTypeOther',e.target.value)} className="w-full px-3 py-2 rounded-lg border bg-white text-sm"/></label>}
                   <label className="sm:col-span-2 text-xs font-semibold space-y-1">Bahagian Tugasan Yang Dirujuk *<input value={recordForm.guidanceArea} onChange={e=>setRecordField('guidanceArea',e.target.value)} className="w-full px-3 py-2 rounded-lg border bg-white text-sm"/></label>
@@ -612,12 +611,6 @@ export function AdminAppointmentsPanel({
                 <div>
                   <span className="text-slate-500">Nama Pelajar: </span>
                   <strong className="text-[#0F172A]">{selectedRecord.studentName}</strong>
-                </div>
-                <div>
-                  <span className="text-slate-500">No. Pendaftaran: </span>
-                  <strong className="text-[#0F172A]">
-                    {selectedRecord.studentRegNo || '-'}
-                  </strong>
                 </div>
                 <div>
                   <span className="text-slate-500">Program Pengajian: </span>
