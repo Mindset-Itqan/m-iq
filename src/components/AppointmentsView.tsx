@@ -106,7 +106,7 @@ export function AppointmentsView({
   const [myGroupRegistrations, setMyGroupRegistrations] = useState<Array<{
     id: string; courseCode: string; courseName: string; assignmentTitle: string;
     className: string; topic: string; leaderUid: string; leaderName: string;
-    members: string[]; memberDetails?: Array<{ name: string; registrationNo: string }>;
+    members: string[];
   }>>([]);
   const [selectedGroupRegistrationId, setSelectedGroupRegistrationId] = useState('');
 
@@ -117,7 +117,7 @@ export function AppointmentsView({
       (snap) => setMyGroupRegistrations(snap.docs.map((item) => ({ id: item.id, ...item.data() } as {
         id: string; courseCode: string; courseName: string; assignmentTitle: string;
         className: string; topic: string; leaderUid: string; leaderName: string;
-        members: string[]; memberDetails?: Array<{ name: string; registrationNo: string }>;
+        members: string[];
       }))),
       () => setMyGroupRegistrations([])
     );
