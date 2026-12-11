@@ -6,7 +6,7 @@ import { db, validateUploadFile } from '../../lib/firebase';
 import { uploadToMiqDrive } from '../../lib/miqDrive';
 
 type Assignment = { id:string; title:string; courseCode:string; courseName:string; classes:string[]; isOpen:boolean };
-type Submission = { id:string; userId:string; studentName:string; studentClass:string; studentRegNo:string; assignmentId:string; assignmentTitle:string; courseCode:string; courseName:string; fileName:string; fileUrl:string; storagePath:string; note:string; status:'dihantar'|'disemak'|'perlu_pindaan'; lecturerFeedback:string; createdAt?:{seconds?:number} };
+type Submission = { id:string; userId:string; studentName:string; studentClass:string; assignmentId:string; assignmentTitle:string; courseCode:string; courseName:string; fileName:string; fileUrl:string; storagePath:string; note:string; status:'dihantar'|'disemak'|'perlu_pindaan'; lecturerFeedback:string; createdAt?:{seconds?:number} };
 
 export function FinalAssignmentSubmission() {
   const { user, profile, isAdmin } = useAuth();
@@ -41,7 +41,7 @@ export function FinalAssignmentSubmission() {
       const uploaded=await uploadToMiqDrive(file,'submission');
       await addDoc(collection(db,'itemuSubmissions'),{
         userId:user.uid,studentName:profile.displayName||user.displayName||'Pelajar',
-        studentClass:profile.className||'',studentRegNo:'',
+        studentClass:profile.className||'',
         assignmentId:selected.id,assignmentTitle:selected.title,courseCode:selected.courseCode,courseName:selected.courseName,
         fileName:uploaded.fileName,fileUrl:uploaded.url,storagePath:uploaded.storagePath,note:note.trim().slice(0,2000),
         status:'dihantar',lecturerFeedback:'',createdAt:serverTimestamp(),updatedAt:serverTimestamp()
