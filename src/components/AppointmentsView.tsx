@@ -98,7 +98,6 @@ export function AppointmentsView({
   const [studentName, setStudentName] = useState(
     profile?.displayName || user?.displayName || ''
   );
-  const [studentRegNo, setStudentRegNo] = useState(latestProfileMeta?.studentRegNo || '');
   const [program, setProgram] = useState(
     latestProfileMeta?.program || profile?.program || 'Politeknik Malaysia'
   );
@@ -158,9 +157,6 @@ export function AppointmentsView({
 
   useEffect(() => {
     if (latestProfileMeta) {
-      if (!studentRegNo && latestProfileMeta.studentRegNo) {
-        setStudentRegNo(latestProfileMeta.studentRegNo);
-      }
       if (!studentClass && latestProfileMeta.studentClass) {
         setStudentClass(latestProfileMeta.studentClass);
       }
@@ -168,7 +164,7 @@ export function AppointmentsView({
         setProgram(latestProfileMeta.program);
       }
     }
-  }, [latestProfileMeta, studentRegNo, studentClass, program]);
+  }, [latestProfileMeta, studentClass, program]);
 
   // Section B: Maklumat Kursus & Tugasan
   const [courseName, setCourseName] = useState('');
@@ -288,7 +284,6 @@ setUploadProgress(100);;
       0,
       120
     );
-    const cleanRegNo = studentRegNo.trim().slice(0, 60);
     const cleanProgram = (program.trim() || profile?.program || 'Politeknik Malaysia').slice(0, 120);
     const cleanClass = studentClass.trim().slice(0, 60);
     const cleanGuidance = guidanceArea.trim().slice(0, 500);
@@ -322,7 +317,6 @@ setUploadProgress(100);;
         userId: user.uid,
         studentName: cleanName,
         studentEmail: (profile?.email || user.email || '').slice(0, 160),
-        studentRegNo: cleanRegNo,
         program: cleanProgram,
         studentClass: cleanClass,
         courseCode: cleanCourseCode,
