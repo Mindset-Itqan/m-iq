@@ -115,7 +115,6 @@ export function ReflectionView({
   const [studentName, setStudentName] = useState(
     () => profile?.displayName || user?.displayName || ''
   );
-  const [studentRegNo, setStudentRegNo] = useState('');
   const [program, setProgram] = useState(() => profile?.program || '');
   const [lecturerName, setLecturerName] = useState('');
 
@@ -201,7 +200,6 @@ export function ReflectionView({
         assignmentTitle: cleanTitle,
         courseCode: courseCode.trim().slice(0, 60),
         courseName: courseName.trim().slice(0, 160),
-        studentRegNo: studentRegNo.trim().slice(0, 60),
         program: program.trim().slice(0, 120),
         lecturerName: lecturerName.trim().slice(0, 120),
         status: targetStatus,
@@ -225,7 +223,6 @@ export function ReflectionView({
       user?.displayName,
       courseCode,
       courseName,
-      studentRegNo,
       program,
       lecturerName,
       docStyle,
@@ -284,7 +281,6 @@ export function ReflectionView({
     setCourseName('');
     setModuleId(learningModules[0]?.id || 'pengenalan-miq');
     setStudentName(profile?.displayName || user?.displayName || '');
-    setStudentRegNo('');
     setProgram(profile?.program || '');
     setLecturerName('');
     setAnswersMap(buildInitialAnswersMap());
@@ -310,7 +306,6 @@ export function ReflectionView({
     setCourseName(item.courseName || '');
     setModuleId(item.moduleId || learningModules[0]?.id || 'pengenalan-miq');
     setStudentName(item.userName || profile?.displayName || user?.displayName || '');
-    setStudentRegNo(item.studentRegNo || '');
     setProgram(item.program || profile?.program || '');
     setLecturerName(item.lecturerName || '');
     setAnswersMap(hydrateAnswersFromReflection(item));
@@ -684,23 +679,6 @@ export function ReflectionView({
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  No. Pendaftaran
-                </label>
-                <input
-                  type="text"
-                  value={studentRegNo}
-                  onChange={(e) => {
-                    setStudentRegNo(e.target.value);
-                    setIsDirty(true);
-                  }}
-                  maxLength={60}
-                  placeholder="Contoh: 01DDT24F1025"
-                  className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm text-[#0F172A] focus:outline-none focus:border-[#4C1D95]"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
                   Program Pengajian
                 </label>
                 <input
@@ -1060,10 +1038,6 @@ export function ReflectionView({
                 <div className="p-3 border-b border-slate-200 sm:border-r bg-[#F8F9FC]">
                   <span className="font-bold text-[#4C1D95]">Nama Pelajar: </span>
                   <span className="text-[#0F172A]">{previewRecord.userName}</span>
-                </div>
-                <div className="p-3 border-b border-slate-200 bg-[#F8F9FC]">
-                  <span className="font-bold text-[#4C1D95]">No. Pendaftaran: </span>
-                  <span className="text-[#0F172A]">{previewRecord.studentRegNo || '-'}</span>
                 </div>
                 <div className="p-3 border-b border-slate-200 sm:border-r">
                   <span className="font-bold text-[#4C1D95]">Program: </span>
