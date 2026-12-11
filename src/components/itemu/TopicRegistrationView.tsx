@@ -526,7 +526,7 @@ export function TopicRegistrationView() {
           {(topicItems.find(item=>item.title=== (myRegistration?.topic || topic))?.focus) && <div className="text-sm text-slate-700"><b>Fokus perbincangan:</b><p className="mt-1 leading-relaxed">{topicItems.find(item=>item.title=== (myRegistration?.topic || topic))?.focus}</p></div>}
           {myRegistration && <p className="text-xs font-semibold text-emerald-700">Pendaftaran telah direkodkan. Tajuk ini dikekalkan dan tidak boleh ditukar oleh pelajar.</p>}
         </div>
-        {!myRegistration &&
+        {!myRegistration && <>
         <div className="space-y-3">
           <div className="flex items-center justify-between gap-2"><p className="text-sm font-semibold text-slate-800">Maklumat ahli kumpulan</p><span className="text-xs text-slate-500">{memberRows.length}/{selectedAssignment?.maxMembers || 0} orang</span></div>
           {memberRows.map((row,index)=><div key={index} className="rounded-lg border border-slate-200 bg-slate-50 p-3 space-y-2">
@@ -537,7 +537,7 @@ export function TopicRegistrationView() {
         </div>
         <p className="text-xs text-slate-500">Maksimum {selectedAssignment?.maxMembers} orang termasuk ketua. Lengkapkan nama semua ahli kumpulan. Ketua kumpulan hanya boleh menghantar satu pendaftaran bagi tugasan ini.</p>
         <button disabled={busy} onClick={register} className="px-5 py-2.5 rounded-lg bg-[#4C1D95] text-white text-sm font-bold disabled:opacity-50">{busy?'Sedang mendaftar...':'Hantar Pendaftaran Kumpulan'}</button>
-        }
+        </>}
       </div>}
     </section>}
 
