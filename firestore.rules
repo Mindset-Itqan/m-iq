@@ -348,7 +348,6 @@ service cloud.firestore {
           'userId',
           'studentName',
           'studentEmail',
-          'studentRegNo',
           'program',
           'lecturerUid',
           'lecturerName',
@@ -400,7 +399,7 @@ service cloud.firestore {
         && isValidId(data.userId)
         && data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 120
         && data.studentEmail is string && data.studentEmail.size() <= 160
-        && data.studentRegNo is string && data.studentRegNo.size() <= 60
+        && (!('studentRegNo' in data) || (data.studentRegNo is string && data.studentRegNo.size() <= 60))
         && data.program is string && data.program.size() <= 120
         && isValidId(data.lecturerUid)
         && data.lecturerName is string && data.lecturerName.size() >= 1 && data.lecturerName.size() <= 120
@@ -429,7 +428,6 @@ service cloud.firestore {
           'userId',
           'studentName',
           'studentEmail',
-          'studentRegNo',
           'program',
           'studentClass',
           'courseCode',
@@ -499,7 +497,7 @@ service cloud.firestore {
         && isValidId(data.userId)
         && data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 120
         && data.studentEmail is string && data.studentEmail.size() <= 160
-        && data.studentRegNo is string && data.studentRegNo.size() <= 60
+        && (!('studentRegNo' in data) || (data.studentRegNo is string && data.studentRegNo.size() <= 60))
         && data.program is string && data.program.size() <= 120
         && data.studentClass is string && data.studentClass.size() <= 60
         && data.courseCode is string && data.courseCode.size() >= 1 && data.courseCode.size() <= 40
@@ -1102,7 +1100,7 @@ service cloud.firestore {
       allow create: if canAccessApp()
         && isValidId(submissionId)
         && incoming().keys().hasAll([
-          'userId','studentName','studentClass','studentRegNo','assignmentId','assignmentTitle',
+          'userId','studentName','studentClass','assignmentId','assignmentTitle',
           'courseCode','courseName','fileName','fileUrl','storagePath','note','status',
           'lecturerFeedback','createdAt','updatedAt'
         ])
@@ -1114,7 +1112,6 @@ service cloud.firestore {
         && incoming().userId == request.auth.uid
         && incoming().studentName is string && incoming().studentName.size() <= 120
         && incoming().studentClass is string && incoming().studentClass.size() <= 120
-        && incoming().studentRegNo is string && incoming().studentRegNo.size() <= 60
         && incoming().assignmentId is string && incoming().assignmentId.size() <= 128
         && incoming().assignmentTitle is string && incoming().assignmentTitle.size() <= 200
         && incoming().courseCode is string && incoming().courseCode.size() <= 60
