@@ -11,7 +11,7 @@ import { uploadToMiqDrive } from '../../lib/miqDrive';
 type Course = { id: string; code: string; name: string; classes: string[]; active: boolean };
 type AssignmentTopic = { title: string; focus: string };
 type Assignment = { id: string; courseId: string; courseCode: string; courseName: string; title: string; topics: (string | AssignmentTopic)[]; classes: string[]; maxMembers: number; isOpen: boolean; guideText?: string; guideImageData?: string; guideImageUrl?: string; guideImageURL?: string; guideImage?: string; guideImagePath?: string };
-type GroupMember = { name: string; registrationNo: string };
+type GroupMember = { name: string };
 type Registration = { id: string; courseId: string; courseCode: string; courseName: string; assignmentId: string; assignmentTitle: string; className: string; topic: string; leaderName: string; leaderUid: string; members: string[]; memberDetails?: GroupMember[]; createdAt?: { seconds?: number } };
 
 const clean = (s: string) => s.trim().replace(/\s+/g, ' ');
@@ -26,7 +26,7 @@ FORMAT PERSEMBAHAN
 • Susun kandungan secara kemas, sistematik dan menarik.
 
 KANDUNGAN SLAID
-• Slaid 1 – Muka hadapan: logo JPPKK dan PUO, kod dan nama kursus, tajuk pembentangan, nama pensyarah serta nama penuh dan nombor pendaftaran semua ahli kumpulan.
+• Slaid 1 – Muka hadapan: logo JPPKK dan PUO, kod dan nama kursus, tajuk pembentangan, nama pensyarah serta nama penuh semua ahli kumpulan.
 • Slaid 2 – Pengenalan ringkas tentang tajuk pembentangan dan latar belakang isu.
 • Slaid 3 dan seterusnya – Huraian isi yang jelas, tersusun dan berfokus mengikut tajuk, disokong fakta dan contoh yang sesuai.
 • Slaid akhir – Rumusan keseluruhan perbincangan dan senarai rujukan.
@@ -74,9 +74,9 @@ async function compressGuideImage(file: File): Promise<string> {
 }
 
 function downloadExcel(rows: Registration[]) {
-  const headers = ['Kod Kursus','Nama Kursus','Tugasan','Kelas','Tajuk','Nama','No. Pendaftaran','Peranan','Tarikh Daftar'];
+  const headers = ['Kod Kursus','Nama Kursus','Tugasan','Kelas','Tajuk','Nama','Peranan','Tarikh Daftar'];
   const esc = (v: unknown) => String(v ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-  const table = [headers, ...rows.flatMap(r => (r.memberDetails?.length ? r.memberDetails : [{name:r.leaderName,registrationNo:''},...r.members.slice(1).map(name=>({name,registrationNo:''}))]).map((m,i)=>[r.courseCode,r.courseName,r.assignmentTitle,r.className,r.topic,m.name,m.registrationNo,i===0?'Ketua':'Ahli',dateText(r.createdAt)]))];
+  const table = [headers, ...rows.flatMap(r => r.members.map((name,i)=>[r.courseCode,r.courseName,r.assignmentTitle,r.className,r.topic,name,i===0?'Ketua':'Ahli',dateText(r.createdAt)]))];
   const html = '<html><head><meta charset="utf-8"></head><body><table border="1">' +
     table.map((row,i) => '<tr>' + row.map(v => '<td>' + esc(v) + '</td>').join('') + '</tr>').join('') +
     '</table></body></html>';
@@ -89,8 +89,8 @@ function downloadPdf(rows: Registration[], title: string) {
   const pdf = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
   pdf.setFontSize(15); pdf.text(title, 14, 15);
   pdf.setFontSize(8);
-  const cols = ['Kursus / Tugasan','Kelas','Tajuk','Nama','No. Daftar','Peranan','Tarikh'];
-  const widths = [43,20,42,38,30,22,31];
+  const cols = ['Kursus / Tugasan','Kelas','Tajuk','Nama','Peranan','Tarikh'];
+  const widths = [48,22,48,48,24,36];
   let y = 23;
   const drawRow = (vals: string[], bold = false) => {
     let x = 14; const lines = vals.map((v,i) => pdf.splitTextToSize(v, widths[i]-3));
@@ -113,7 +113,7 @@ export function TopicRegistrationView() {
   const [courseId,setCourseId] = useState('');
   const [assignmentId,setAssignmentId] = useState('');
   const [topic,setTopic] = useState('');
-  const [memberRows,setMemberRows] = useState<GroupMember[]>([{name:profile?.displayName || user?.displayName || '',registrationNo:''}]);
+  const [memberRows,setMemberRows] = useState<GroupMember[]>([{name:profile?.displayName || user?.displayName || ''}]);
   const [busy,setBusy] = useState(false);
   const [uploadingGuide,setUploadingGuide] = useState(false);
   const [guideUploadProgress,setGuideUploadProgress] = useState(0);
@@ -378,21 +378,19 @@ export function TopicRegistrationView() {
     setEditingRegistrationId(registration.id);
     setEditRegistrationTopic(registration.topic);
     setEditRegistrationClass(registration.className);
-    setEditRegistrationMembers(registration.memberDetails?.length
-      ? registration.memberDetails.map(member=>({name:member.name,registrationNo:member.registrationNo || ''}))
-      : registration.members.map((name,index)=>({name,registrationNo:index===0?'':''})));
+    setEditRegistrationMembers(registration.members.map(name=>({name})));
     setError(''); setNotice('');
   };
 
   const saveRegistration = async (registration: Registration) => {
     setError(''); setNotice('');
-    const members=editRegistrationMembers.map(member=>({name:clean(member.name),registrationNo:clean(member.registrationNo)}));
-    if (!editRegistrationTopic.trim() || !editRegistrationClass.trim() || members.length<2 || members.some(member=>!member.name || !member.registrationNo)) {
-      setError('Lengkapkan tajuk, kelas, serta nama dan nombor pendaftaran setiap ahli.');
+    const members=editRegistrationMembers.map(member=>({name:clean(member.name)}));
+    if (!editRegistrationTopic.trim() || !editRegistrationClass.trim() || members.length<2 || members.some(member=>!member.name)) {
+      setError('Lengkapkan nama semua ahli kumpulan.');
       return;
     }
-    if (new Set(members.map(member=>key(member.name))).size!==members.length || new Set(members.map(member=>key(member.registrationNo))).size!==members.length) {
-      setError('Nama dan nombor pendaftaran ahli tidak boleh berulang dalam kumpulan yang sama.');
+    if (new Set(members.map(member=>key(member.name))).size!==members.length) {
+      setError('Nama ahli tidak boleh berulang dalam kumpulan yang sama.');
       return;
     }
     setBusy(true);
@@ -430,13 +428,10 @@ export function TopicRegistrationView() {
   const register = async () => {
     setError('');setNotice('');
     if (!user || !profile || !className || !selectedAssignment || !topic) { setError('Sila lengkapkan pilihan kursus, tugasan dan tajuk. Pastikan kelas telah ditetapkan dalam profil.'); return; }
-    const memberDetails=memberRows.map(row=>({name:clean(row.name),registrationNo:clean(row.registrationNo)}));
-    if (memberDetails.some(row=>!row.name || !row.registrationNo)) { setError('Lengkapkan nama dan nombor pendaftaran bagi setiap ahli kumpulan.');return; }
-    const allMembers=memberDetails.map(row=>row.name);
+    const allMembers=memberRows.map(row=>clean(row.name));
+    if (allMembers.some(name=>!name)) { setError('Lengkapkan nama semua ahli kumpulan.');return; }
     const unique=allMembers.map(key);
     if (new Set(unique).size !== unique.length) { setError('Nama ahli kumpulan tidak boleh berulang.');return; }
-    const uniqueNos=memberDetails.map(row=>key(row.registrationNo));
-    if (new Set(uniqueNos).size !== uniqueNos.length) { setError('Nombor pendaftaran ahli kumpulan tidak boleh berulang.');return; }
     if (allMembers.length > selectedAssignment.maxMembers) { setError('Bilangan ahli melebihi had maksimum kumpulan.');return; }
     if (allMembers.length < 2) { setError('Masukkan sekurang-kurangnya seorang ahli selain ketua kumpulan.');return; }
     const regKey = [assignmentId,className,topic].join('|');
@@ -452,10 +447,10 @@ export function TopicRegistrationView() {
         if(lock.exists()) throw new Error('Anda telah mendaftar kumpulan bagi tugasan ini. Satu kumpulan sahaja dibenarkan untuk setiap tugasan.');
         const taken=await tx.get(regRef);
         if(taken.exists()) throw new Error('Tajuk ini telah dipilih oleh kumpulan lain. Sila pilih tajuk yang masih tersedia.');
-        tx.set(regRef,{courseId:selectedAssignment.courseId,courseCode:selectedAssignment.courseCode,courseName:selectedAssignment.courseName,assignmentId,assignmentTitle:selectedAssignment.title,className,topic,leaderName:memberDetails[0].name,leaderUid:user.uid,members:allMembers,memberDetails,createdAt:serverTimestamp()});
+        tx.set(regRef,{courseId:selectedAssignment.courseId,courseCode:selectedAssignment.courseCode,courseName:selectedAssignment.courseName,assignmentId,assignmentTitle:selectedAssignment.title,className,topic,leaderName:allMembers[0],leaderUid:user.uid,members:allMembers,createdAt:serverTimestamp()});
         tx.set(lockRef,{userId:user.uid,assignmentId,registrationId:regId,createdAt:serverTimestamp()});
       });
-      setNotice('Pendaftaran kumpulan berjaya direkodkan.');setTopic('');setMemberRows([{name:profile?.displayName || user?.displayName || '',registrationNo:''}]);
+      setNotice('Pendaftaran kumpulan berjaya direkodkan.');setTopic('');setMemberRows([{name:profile?.displayName || user?.displayName || ''}]);
     } catch(e) { setError(e instanceof Error ? e.message : 'Pendaftaran gagal.'); } finally { setBusy(false); }
   };
 
@@ -533,11 +528,10 @@ export function TopicRegistrationView() {
           {memberRows.map((row,index)=><div key={index} className="rounded-lg border border-slate-200 bg-slate-50 p-3 space-y-2">
             <div className="flex items-center justify-between"><span className="text-xs font-bold text-slate-700">{index===0?'Ketua kumpulan':`Ahli kumpulan ${index}`}</span>{index>0&&<button type="button" onClick={()=>setMemberRows(rows=>rows.filter((_,i)=>i!==index))} className="text-xs text-red-700 border border-red-200 rounded-md px-2 py-1">Buang</button>}</div>
             <input className="w-full border rounded-lg p-2.5 text-sm bg-white" placeholder="Nama penuh seperti dalam rekod rasmi" value={row.name} onChange={e=>setMemberRows(rows=>rows.map((item,i)=>i===index?{...item,name:e.target.value}:item))}/>
-            <input className="w-full border rounded-lg p-2.5 text-sm bg-white" placeholder="Nombor pendaftaran pelajar" value={row.registrationNo} onChange={e=>setMemberRows(rows=>rows.map((item,i)=>i===index?{...item,registrationNo:e.target.value}:item))}/>
           </div>)}
-          <button type="button" disabled={memberRows.length >= (selectedAssignment?.maxMembers || 5)} onClick={()=>setMemberRows(rows=>[...rows,{name:'',registrationNo:''}])} className="rounded-lg border border-purple-200 px-3 py-2 text-sm font-semibold text-[#4C1D95] disabled:opacity-40">+ Tambah ahli kumpulan</button>
+          <button type="button" disabled={memberRows.length >= (selectedAssignment?.maxMembers || 5)} onClick={()=>setMemberRows(rows=>[...rows,{name:''}])} className="rounded-lg border border-purple-200 px-3 py-2 text-sm font-semibold text-[#4C1D95] disabled:opacity-40">+ Tambah ahli kumpulan</button>
         </div>
-        <p className="text-xs text-slate-500">Maksimum {selectedAssignment?.maxMembers} orang termasuk ketua. Lengkapkan nama dan nombor pendaftaran setiap ahli. Ketua kumpulan hanya boleh menghantar satu pendaftaran bagi tugasan ini.</p>
+        <p className="text-xs text-slate-500">Maksimum {selectedAssignment?.maxMembers} orang termasuk ketua. Lengkapkan nama semua ahli kumpulan. Ketua kumpulan hanya boleh menghantar satu pendaftaran bagi tugasan ini.</p>
         <button disabled={busy} onClick={register} className="px-5 py-2.5 rounded-lg bg-[#4C1D95] text-white text-sm font-bold disabled:opacity-50">{busy?'Sedang mendaftar...':'Hantar Pendaftaran Kumpulan'}</button>
       </div>}
     </section>}
@@ -559,7 +553,7 @@ export function TopicRegistrationView() {
         <select className="border rounded-lg p-2 text-xs" value={filterClass} onChange={e=>setFilterClass(e.target.value)}><option value="all">Semua kelas</option>{Array.from(new Set(registrations.map(r=>r.className))).sort().map(c=><option key={c} value={c}>{c}</option>)}</select>
       </div>}
       {filteredRows.length===0 ? <p className="text-sm text-slate-500 py-6 text-center">Belum ada pendaftaran direkodkan.</p> :
-        <div className="overflow-x-auto"><table className="w-full text-xs text-left"><thead><tr className="bg-slate-50 text-slate-600"><th className="p-2">Kursus / Tugasan</th><th className="p-2">Kelas</th><th className="p-2">Tajuk</th><th className="p-2">Ketua & Ahli Kumpulan</th><th className="p-2">Tarikh</th>{isAdmin&&<th className="p-2">Tindakan</th>}</tr></thead><tbody>{filteredRows.map(r=><Fragment key={r.id}><tr className="border-t align-top"><td className="p-2">{r.courseCode} · {r.courseName}<br/><b>{r.assignmentTitle}</b></td><td className="p-2">{r.className}</td><td className="p-2">{r.topic}</td><td className="p-2">{(r.memberDetails?.length?r.memberDetails:r.members.map(name=>({name,registrationNo:''}))).map((m,i)=><div key={m.name+i}>{i===0?'Ketua: ':'• '}{m.name}{m.registrationNo?` · ${m.registrationNo}`:''}</div>)}</td><td className="p-2 whitespace-nowrap">{dateText(r.createdAt)}</td>{isAdmin&&<td className="p-2"><div className="flex flex-wrap gap-1"><button type="button" disabled={busy} onClick={()=>editingRegistrationId===r.id?setEditingRegistrationId(''):startEditRegistration(r)} className="rounded-md border border-purple-200 px-2 py-1 text-purple-800 hover:bg-purple-50 disabled:opacity-50">{editingRegistrationId===r.id?'Tutup':'Edit'}</button><button type="button" disabled={busy} onClick={()=>void removeRegistration(r)} className="rounded-md border border-red-200 px-2 py-1 text-red-700 hover:bg-red-50 disabled:opacity-50">Padam</button></div></td>}</tr>{isAdmin&&editingRegistrationId===r.id&&<tr><td colSpan={6} className="p-3 bg-purple-50"><div className="space-y-3"><p className="font-bold text-purple-900">Kemaskini pendaftaran kumpulan</p><label className="block text-xs font-semibold">Tajuk dipilih</label><input className="w-full border rounded-lg p-2" value={editRegistrationTopic} onChange={e=>setEditRegistrationTopic(e.target.value)}/><label className="block text-xs font-semibold">Kelas</label><input className="w-full border rounded-lg p-2" value={editRegistrationClass} onChange={e=>setEditRegistrationClass(e.target.value)}/><div className="space-y-2"><p className="text-xs font-semibold">Ahli kumpulan</p>{editRegistrationMembers.map((member,index)=><div key={index} className="grid sm:grid-cols-2 gap-2 rounded-lg border bg-white p-2"><input className="border rounded-lg p-2" placeholder="Nama penuh" value={member.name} onChange={e=>setEditRegistrationMembers(rows=>rows.map((item,i)=>i===index?{...item,name:e.target.value}:item))}/><div className="flex gap-2"><input className="min-w-0 flex-1 border rounded-lg p-2" placeholder="No. pendaftaran" value={member.registrationNo} onChange={e=>setEditRegistrationMembers(rows=>rows.map((item,i)=>i===index?{...item,registrationNo:e.target.value}:item))}/><button type="button" onClick={()=>setEditRegistrationMembers(rows=>rows.filter((_,i)=>i!==index))} className="text-xs text-red-700 border border-red-200 rounded-md px-2">Buang</button></div></div>)}<button type="button" onClick={()=>setEditRegistrationMembers(rows=>[...rows,{name:'',registrationNo:''}])} className="text-xs border border-purple-200 text-purple-800 rounded-md px-3 py-2">+ Tambah ahli</button></div><div className="flex gap-2"><button type="button" disabled={busy} onClick={()=>void saveRegistration(r)} className="rounded-lg bg-purple-800 text-white px-4 py-2 text-xs font-bold disabled:opacity-50">{busy?'Menyimpan...':'Simpan perubahan'}</button><button type="button" onClick={()=>setEditingRegistrationId('')} className="rounded-lg border px-4 py-2 text-xs">Batal</button></div></div></td></tr>}</Fragment>)}</tbody></table></div>}
+        <div className="overflow-x-auto"><table className="w-full text-xs text-left"><thead><tr className="bg-slate-50 text-slate-600"><th className="p-2">Kursus / Tugasan</th><th className="p-2">Kelas</th><th className="p-2">Tajuk</th><th className="p-2">Ketua & Ahli Kumpulan</th><th className="p-2">Tarikh</th>{isAdmin&&<th className="p-2">Tindakan</th>}</tr></thead><tbody>{filteredRows.map(r=><Fragment key={r.id}><tr className="border-t align-top"><td className="p-2">{r.courseCode} · {r.courseName}<br/><b>{r.assignmentTitle}</b></td><td className="p-2">{r.className}</td><td className="p-2">{r.topic}</td><td className="p-2">{r.members.map((name,i)=><div key={name+i}>{i===0?'Ketua: ':'• '}{name}</div>)}</td><td className="p-2 whitespace-nowrap">{dateText(r.createdAt)}</td>{isAdmin&&<td className="p-2"><div className="flex flex-wrap gap-1"><button type="button" disabled={busy} onClick={()=>editingRegistrationId===r.id?setEditingRegistrationId(''):startEditRegistration(r)} className="rounded-md border border-purple-200 px-2 py-1 text-purple-800 hover:bg-purple-50 disabled:opacity-50">{editingRegistrationId===r.id?'Tutup':'Edit'}</button><button type="button" disabled={busy} onClick={()=>void removeRegistration(r)} className="rounded-md border border-red-200 px-2 py-1 text-red-700 hover:bg-red-50 disabled:opacity-50">Padam</button></div></td>}</tr>{isAdmin&&editingRegistrationId===r.id&&<tr><td colSpan={6} className="p-3 bg-purple-50"><div className="space-y-3"><p className="font-bold text-purple-900">Kemaskini pendaftaran kumpulan</p><label className="block text-xs font-semibold">Tajuk dipilih</label><input className="w-full border rounded-lg p-2" value={editRegistrationTopic} onChange={e=>setEditRegistrationTopic(e.target.value)}/><label className="block text-xs font-semibold">Kelas</label><input className="w-full border rounded-lg p-2" value={editRegistrationClass} onChange={e=>setEditRegistrationClass(e.target.value)}/><div className="space-y-2"><p className="text-xs font-semibold">Ahli kumpulan</p>{editRegistrationMembers.map((member,index)=><div key={index} className="grid sm:grid-cols-2 gap-2 rounded-lg border bg-white p-2"><input className="border rounded-lg p-2" placeholder="Nama penuh" value={member.name} onChange={e=>setEditRegistrationMembers(rows=>rows.map((item,i)=>i===index?{...item,name:e.target.value}:item))}/><button type="button" onClick={()=>setEditRegistrationMembers(rows=>rows.filter((_,i)=>i!==index))} className="text-xs text-red-700 border border-red-200 rounded-md px-2">Buang</button></div>)}<button type="button" onClick={()=>setEditRegistrationMembers(rows=>[...rows,{name:''}])} className="text-xs border border-purple-200 text-purple-800 rounded-md px-3 py-2">+ Tambah ahli</button></div><div className="flex gap-2"><button type="button" disabled={busy} onClick={()=>void saveRegistration(r)} className="rounded-lg bg-purple-800 text-white px-4 py-2 text-xs font-bold disabled:opacity-50">{busy?'Menyimpan...':'Simpan perubahan'}</button><button type="button" onClick={()=>setEditingRegistrationId('')} className="rounded-lg border px-4 py-2 text-xs">Batal</button></div></div></td></tr>}</Fragment>)}</tbody></table></div>}
     </section>
   </div>;
 }
