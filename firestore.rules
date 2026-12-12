@@ -594,7 +594,18 @@ service cloud.firestore {
         && incoming().updatedAt == request.time
         && (
           isAdmin() ||
-          (isOwner(userId) && incoming().role == existing().role && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'program', 'className', 'onboardingComplete', 'updatedAt']))
+          (
+            isOwner(userId)
+            && incoming().role == existing().role
+            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'program', 'className', 'onboardingComplete', 'updatedAt'])
+            && (
+              !incoming().diff(existing()).affectedKeys().hasAny(['className', 'onboardingComplete'])
+              || (
+                (!('onboardingComplete' in existing()) || existing().onboardingComplete != true)
+                && incoming().onboardingComplete == true
+              )
+            )
+          )
         );
       allow delete: if isValidId(userId) && isAdmin();
     }
