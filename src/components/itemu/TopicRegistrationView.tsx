@@ -112,7 +112,7 @@ export function TopicRegistrationView() {
   const [courseId,setCourseId] = useState('');
   const [assignmentId,setAssignmentId] = useState('');
   const [topic,setTopic] = useState('');
-  const [memberRows,setMemberRows] = useState<GroupMember[]>([{name:profile?.displayName || user?.displayName || ''}]);
+  const [memberRows,setMemberRows] = useState<{name:string}[]>([{name:profile?.displayName || user?.displayName || ''}]);
   const [busy,setBusy] = useState(false);
   const [uploadingGuide,setUploadingGuide] = useState(false);
   const [guideUploadProgress,setGuideUploadProgress] = useState(0);
@@ -153,7 +153,7 @@ export function TopicRegistrationView() {
   const [editingRegistrationId,setEditingRegistrationId] = useState('');
   const [editRegistrationTopic,setEditRegistrationTopic] = useState('');
   const [editRegistrationClass,setEditRegistrationClass] = useState('');
-  const [editRegistrationMembers,setEditRegistrationMembers] = useState<GroupMember[]>([]);
+  const [editRegistrationMembers,setEditRegistrationMembers] = useState<{name:string}[]>([]);
 
 
   useEffect(() => {
