@@ -542,7 +542,6 @@ export function AdminCommunityPanel({
                       <span className="text-slate-300">·</span>
                       <span className="text-[#4C1D95] font-medium">
                         {r.userName}
-                        {r.studentRegNo ? ` (${r.studentRegNo})` : ''}
                       </span>
                       <span className="text-slate-300">·</span>
                       <span className="text-slate-600">{r.moduleTitle}</span>
