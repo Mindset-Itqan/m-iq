@@ -389,7 +389,6 @@ export async function buildIRefleksiPdfDocument(
   const studentDisplay = normalizePdfText(
     reflection.userName?.trim() || fallbackStudentName
   );
-  const regNoDisplay = normalizePdfText(reflection.studentRegNo?.trim() || '-');
   const programDisplay = normalizePdfText(reflection.program?.trim() || '-');
   const lecturerDisplay = normalizePdfText(reflection.lecturerName?.trim() || '-');
   const moduleDisplay = normalizePdfText(reflection.moduleTitle?.trim() || '-');
@@ -398,9 +397,9 @@ export async function buildIRefleksiPdfDocument(
 
   const metaRows: Array<[string, string, string, string]> = [
     ['Tajuk Tugasan', assignmentTitle, 'Kursus', courseDisplay],
-    ['Nama Pelajar', studentDisplay, 'No. Pendaftaran', regNoDisplay],
-    ['Program', programDisplay, 'Pensyarah', lecturerDisplay],
-    ['Modul M-IQ', moduleDisplay, 'Tarikh Dijana', normalizePdfText(`${generatedDate} (${statusDisplay})`)],
+    ['Nama Pelajar', studentDisplay, 'Program', programDisplay],
+    ['Pensyarah', lecturerDisplay, 'Modul M-IQ', moduleDisplay],
+    ['Tarikh Dijana', normalizePdfText(`${generatedDate} (${statusDisplay})`), '', ''],
   ];
 
   const halfW = contentWidth / 2;
