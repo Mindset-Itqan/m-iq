@@ -669,7 +669,6 @@ export function buildITemuPdfDocument(
     renderSectionHeaderBar('A', 'Maklumat Pelajar');
     renderKeyValueTable([
       ['Nama Pelajar', rec.studentName || fallbackStudentName],
-      ['Nombor Pendaftaran', rec.studentRegNo || 'Tidak dinyatakan'],
       ['Program Pengajian', rec.program || 'Tidak dinyatakan'],
       ['Kelas', rec.studentClass || 'Tidak dinyatakan'],
       ['E-mel Rasmi', rec.studentEmail || '-'],
