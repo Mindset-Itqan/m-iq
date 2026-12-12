@@ -1,6 +1,3 @@
-import { useEffect, useState } from 'react';
-import { collection, onSnapshot, query, where } from 'firebase/firestore';
-import { db } from '../lib/firebase';
 import {
   Award,
   BookOpen,
@@ -64,26 +61,7 @@ export function NavigationSidebar({
   mobileOpen,
   onCloseMobile,
 }: NavigationSidebarProps) {
-  const { profile, isAdmin, signOutUser, updateClassName } = useAuth();
-  const [classEditorOpen, setClassEditorOpen] = useState(false);
-  const [classOptions, setClassOptions] = useState<Array<{id:string;name:string}>>([]);
-  const [selectedClass, setSelectedClass] = useState(profile?.className || '');
-  const [classSaving, setClassSaving] = useState(false);
-  const [classMessage, setClassMessage] = useState('');
-
-  useEffect(() => onSnapshot(query(collection(db,'classes'),where('active','==',true)), snap => {
-    setClassOptions(snap.docs.map(d => ({id:d.id,name:(d.data().name as string) || ''})).filter(c=>c.name));
-  }), []);
-
-  useEffect(() => setSelectedClass(profile?.className || ''), [profile?.className]);
-
-  const saveStudentClass = async () => {
-    if (!selectedClass) { setClassMessage('Sila pilih kelas.'); return; }
-    setClassSaving(true); setClassMessage('');
-    try { await updateClassName(selectedClass); setClassMessage('Kelas berjaya dikemas kini.'); setClassEditorOpen(false); }
-    catch { setClassMessage('Kelas tidak berjaya dikemas kini. Sila cuba lagi.'); }
-    finally { setClassSaving(false); }
-  };
+  const { profile, isAdmin, signOutUser } = useAuth();
 
   // Rubrik Kualiti Tugasan disembunyikan daripada navigasi pelajar buat sementara.
   // Pentadbir masih boleh mengakses modul ini melalui mod pentadbir.
@@ -282,23 +260,6 @@ export function NavigationSidebar({
             </div>
           </div>
         </div>
-        {!isAdmin && (
-          <div className="mb-3">
-            <button type="button" onClick={() => { setClassEditorOpen(v=>!v); setClassMessage(''); }} className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg border border-slate-700 text-xs text-slate-300 hover:bg-slate-800">
-              <span className="truncate">Kelas saya: {profile?.className || 'Belum ditetapkan'}</span>
-              <span className="shrink-0 text-[#E6C76B]">{classEditorOpen ? 'Tutup' : 'Kemaskini'}</span>
-            </button>
-            {classEditorOpen && <div className="mt-2 p-3 rounded-lg bg-[#0F172A] border border-slate-700 space-y-2">
-              <label className="block text-[11px] text-slate-300">Pilih kelas aktif</label>
-              <select value={selectedClass} onChange={e=>setSelectedClass(e.target.value)} className="w-full rounded-md bg-white text-slate-900 px-2 py-2 text-xs">
-                <option value="">-- Pilih kelas --</option>
-                {classOptions.map(c=><option key={c.id} value={c.name}>{c.name}</option>)}
-              </select>
-              <button type="button" disabled={!selectedClass || classSaving} onClick={()=>void saveStudentClass()} className="w-full rounded-md bg-[#4C1D95] text-white px-3 py-2 text-xs font-semibold disabled:opacity-50">{classSaving?'Menyimpan...':'Simpan Kelas'}</button>
-              {classMessage && <p className="text-[11px] text-emerald-300">{classMessage}</p>}
-            </div>}
-          </div>
-        )}
         <button
           type="button"
           onClick={signOutUser}
