@@ -107,12 +107,6 @@ export function ITemuPdfPreviewModal({
                     <span className="font-semibold text-slate-600">Nama Pelajar: </span>
                     <span className="font-bold text-[#0F172A]">{record.studentName}</span>
                   </div>
-                  <div className="p-2.5 border-b border-slate-200 bg-[#F8F9FC]">
-                    <span className="font-semibold text-slate-600">No. Pendaftaran: </span>
-                    <span className="font-bold text-[#0F172A]">
-                      {record.studentRegNo || 'Tidak dinyatakan'}
-                    </span>
-                  </div>
                   <div className="p-2.5 border-b sm:border-b-0 sm:border-r border-slate-200">
                     <span className="font-semibold text-slate-600">Program Pengajian: </span>
                     <span className="text-[#0F172A]">{record.program || 'Tidak dinyatakan'}</span>
