@@ -324,7 +324,7 @@ setUploadProgress(100);;
         assignmentTitle: cleanAssignmentTitle,
         groupRegistrationId: selectedGroupRegistration?.id || '',
         groupMembers: selectedGroupRegistration
-          ? (selectedGroupRegistration.memberDetails?.map((member) => member.name) || selectedGroupRegistration.members || [])
+          ? (selectedGroupRegistration.members || [])
           : [],
         assignmentType,
         assignmentTypeOther: cleanTypeOther,
@@ -1092,7 +1092,7 @@ setUploadProgress(100);;
                 {selectedGroupRegistration && (
                   <div className="rounded-lg border border-violet-200 bg-violet-50 p-3 space-y-1">
                     <p className="text-xs font-semibold text-violet-900">Kumpulan berdaftar — {selectedGroupRegistration.leaderName || "Ketua tidak dinyatakan"}</p>
-                    {(selectedGroupRegistration.memberDetails?.map((member) => member.name) || selectedGroupRegistration.members || []).map((name, index) => <p key={index} className="text-xs text-slate-700">{index + 1}. {name}</p>)}
+                    {(selectedGroupRegistration.members || []).map((name, index) => <p key={index} className="text-xs text-slate-700">{index + 1}. {name}</p>)}
                     <p className="text-[11px] text-violet-700">Maklumat kumpulan diambil daripada pendaftaran sedia ada.</p>
                   </div>
                 )}
