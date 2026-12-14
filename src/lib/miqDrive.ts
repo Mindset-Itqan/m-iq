@@ -20,6 +20,14 @@ export interface MiqDriveUploadResult {
   fileId: string;
 }
 
+type AppsScriptUploadResponse = {
+  status?: string;
+  message?: string;
+  fileId?: string;
+  fileName?: string;
+  fileUrl?: string;
+};
+
 function fileToBase64(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -37,11 +45,81 @@ function fileToBase64(file: File): Promise<string> {
   });
 }
 
+/**
+ * Apps Script ContentService redirects its response to googleusercontent.com.
+ * Browser fetch cannot reliably read that cross-origin response even though
+ * doPost has already stored the file. A form-targeted iframe plus postMessage
+ * avoids that CORS response-reading failure. The Apps Script doPost must read
+ * e.parameter.payload and return an HTML postMessage bridge (not JSON).
+ */
+function postUploadThroughAppsScript(payload: Record<string, unknown>): Promise<AppsScriptUploadResponse> {
+  return new Promise((resolve, reject) => {
+    const requestId = typeof crypto !== 'undefined' && 'randomUUID' in crypto
+      ? crypto.randomUUID()
+      : `miq-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+
+    const iframeName = `miq-drive-frame-${requestId.replace(/[^a-zA-Z0-9_-]/g, '')}`;
+    const iframe = document.createElement('iframe');
+    iframe.name = iframeName;
+    iframe.title = 'Sambungan muat naik Google Drive';
+    iframe.style.display = 'none';
+
+    const form = document.createElement('form');
+    form.method = 'POST';
+    form.action = MIQ_DRIVE_WEB_APP_URL;
+    form.target = iframeName;
+    form.style.display = 'none';
+
+    const input = document.createElement('input');
+    input.type = 'hidden';
+    input.name = 'payload';
+    input.value = JSON.stringify({ ...payload, requestId });
+    form.appendChild(input);
+
+    let settled = false;
+    const cleanup = () => {
+      window.removeEventListener('message', handleMessage);
+      window.clearTimeout(timeout);
+      form.remove();
+      iframe.remove();
+    };
+    const fail = (message: string) => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      reject(new Error(message));
+    };
+    const handleMessage = (event: MessageEvent) => {
+      if (event.source !== iframe.contentWindow || !event.data) return;
+      const data = event.data as {
+        type?: string;
+        requestId?: string;
+        result?: AppsScriptUploadResponse;
+      };
+      if (data.type !== 'MIQ_DRIVE_RESPONSE' || data.requestId !== requestId) return;
+      if (settled) return;
+      settled = true;
+      cleanup();
+      resolve(data.result || {});
+    };
+
+    const timeout = window.setTimeout(() => {
+      fail('Google Drive mengambil masa terlalu lama untuk memberi pengesahan. Semak folder discussion sebelum cuba hantar semula supaya fail tidak berganda.');
+    }, 120000);
+
+    window.addEventListener('message', handleMessage);
+    document.body.appendChild(iframe);
+    document.body.appendChild(form);
+    form.submit();
+  });
+}
+
 export async function uploadToMiqDrive(
   file: File,
   uploadType: 'discussion' | 'submission'
 ): Promise<MiqDriveUploadResult> {
-  if (!auth.currentUser) {
+  const currentUser = auth.currentUser;
+  if (!currentUser) {
     throw new Error('Sesi log masuk tamat. Sila log masuk semula.');
   }
   if (file.size > MAX_DRIVE_UPLOAD_BYTES) {
@@ -51,37 +129,16 @@ export async function uploadToMiqDrive(
     throw new Error('Format fail tidak disokong. Gunakan PDF, DOC, DOCX, PPT, PPTX, JPG atau PNG.');
   }
 
-  const idToken = await auth.currentUser.getIdToken();
+  const idToken = await currentUser.getIdToken();
   const fileData = await fileToBase64(file);
-  let response: Response;
-
-  try {
-    response = await fetch(MIQ_DRIVE_WEB_APP_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      redirect: 'follow',
-      body: JSON.stringify({
-        idToken,
-        uploadType,
-        fileName: file.name,
-        mimeType: file.type,
-        fileData,
-      }),
-    });
-  } catch {
-    throw new Error('Sambungan ke Google Drive tidak berjaya. Jika konsol memaparkan ralat CORS, kita perlu ubah kaedah komunikasi Apps Script sebelum muat naik boleh digunakan.');
-  }
-
-  if (!response.ok) {
-    throw new Error('Google Drive gagal menerima fail (HTTP ' + response.status + ').');
-  }
-
-  let result: { status?: string; message?: string; fileId?: string; fileName?: string; fileUrl?: string };
-  try {
-    result = await response.json();
-  } catch {
-    throw new Error('Respons Google Drive tidak dapat dibaca. Sila cuba sekali lagi.');
-  }
+  const result = await postUploadThroughAppsScript({
+    action: 'upload',
+    idToken,
+    uploadType,
+    fileName: file.name,
+    mimeType: file.type,
+    fileData,
+  });
 
   if (result.status !== 'success' || !result.fileId || !result.fileUrl) {
     throw new Error(result.message || 'Google Drive tidak mengesahkan penghantaran fail.');
