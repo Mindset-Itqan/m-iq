@@ -232,7 +232,6 @@ export function AppointmentsView({
   const handleAttachmentSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    e.target.value = '';
 
     if (attachments.length >= 5) {
       setFormError('Maksimum 5 fail lampiran dibenarkan bagi setiap permohonan.');
